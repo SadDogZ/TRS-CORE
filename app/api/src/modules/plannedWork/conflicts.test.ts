@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conflictDatesForYear, splitWorkSegments, type ConflictWork } from './conflicts.ts';
+import { conflictDatesForYear, splitWorkSegments, type ConflictWork } from './conflicts.js';
 
 const work = (id: number, pad: string, startsAt: string, endsAt: string, mineId = 1): ConflictWork => ({ id, mineId, clusterNumber: pad, startsAt, endsAt });
 

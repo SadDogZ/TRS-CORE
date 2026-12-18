@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { addDays, daysBetween, isIsoDate, type WorkDayStatus } from '@app/shared';
-import { prisma, type Tx } from '../../core/db.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
+import { prisma, type Tx } from '../../core/db.js';
+import { badRequest, notFound } from '../../core/errors.js';
 
 export interface ScheduleRange {
   userId: number;

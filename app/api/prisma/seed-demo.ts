@@ -3,8 +3,8 @@
  * Запуск после стандартного сида: npm run seed && npm run seed:demo
  */
 import { addDays, addMonths, todayInTimezone } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
-import * as users from '../src/modules/users/users.service.ts';
+import { prisma } from '../src/core/db.js';
+import * as users from '../src/modules/users/users.service.js';
 import {
   assignEmployee,
   createAddendum,
@@ -12,8 +12,8 @@ import {
   createCustomer,
   setAccountRoles,
   setEmployeeManager,
-} from '../src/modules/organization/organization.service.ts';
-import * as credentials from '../src/modules/credentials/credentials.service.ts';
+} from '../src/modules/organization/organization.service.js';
+import * as credentials from '../src/modules/credentials/credentials.service.js';
 import {
   ALLOWED_POSITIONS,
   BASE_DEFS,
@@ -23,7 +23,7 @@ import {
   buildDemoRoster,
   positionIdByName,
   type DemoEmployeeSpec,
-} from './seed-shared.ts';
+} from './seed-shared.js';
 
 const settingsTz = 'Europe/Moscow';
 

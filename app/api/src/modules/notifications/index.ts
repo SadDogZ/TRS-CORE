@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { notificationsQuerySchema } from '@app/shared';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { signedIn, type AppModule } from '../../core/module.ts';
-import { validate } from '../../core/validate.ts';
-import * as controller from './notifications.controller.ts';
-import { scheduleExpiryCheck } from './expiryCheck.job.ts';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { signedIn, type AppModule } from '../../core/module.js';
+import { validate } from '../../core/validate.js';
+import * as controller from './notifications.controller.js';
+import { scheduleExpiryCheck } from './expiryCheck.job.js';
 
 /** Центр уведомлений (свои уведомления и сообщения) и ежедневная проверка сроков. */
 const router = Router();

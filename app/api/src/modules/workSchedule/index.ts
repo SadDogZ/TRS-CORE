@@ -1,15 +1,15 @@
 import { Router } from 'express';
 import { groupScheduleDays, scheduleGenerateSchema, schedulePeriodSchema, scheduleTemplateSchema, shiftPartnersSchema, workScheduleIntervalDeleteSchema, workScheduleIntervalSchema, workScheduleQuerySchema, workScheduleUpdateSchema, WORK_DAY_STATUSES, type ScheduleGenerateRequest, type SchedulePeriodRequest, type ScheduleTemplateRequest, type ShiftPartnersRequest } from '@app/shared';
-import { currentUser } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.ts';
-import { idParam, validQuery, validate } from '../../core/validate.ts';
-import { prisma } from '../../core/db.ts';
-import { badRequest } from '../../core/errors.ts';
-import { dayEntryDto, deleteScheduleRange, getScheduleIntervals, intervalDto, replaceScheduleRanges, setScheduleRange } from './schedule.service.ts';
-import { assertCanEditSchedule, assertCanReadSchedule, scheduleUsers, visibleScheduleUserIds } from './scheduleAccess.ts';
-import { loadAnnualDaily, loadAnnualIntervals, loadDailySchedule, loadIntervalSchedule } from './scheduleQueries.ts';
-import { generateScopedSchedule } from './generate.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.js';
+import { idParam, validQuery, validate } from '../../core/validate.js';
+import { prisma } from '../../core/db.js';
+import { badRequest } from '../../core/errors.js';
+import { dayEntryDto, deleteScheduleRange, getScheduleIntervals, intervalDto, replaceScheduleRanges, setScheduleRange } from './schedule.service.js';
+import { assertCanEditSchedule, assertCanReadSchedule, scheduleUsers, visibleScheduleUserIds } from './scheduleAccess.js';
+import { loadAnnualDaily, loadAnnualIntervals, loadDailySchedule, loadIntervalSchedule } from './scheduleQueries.js';
+import { generateScopedSchedule } from './generate.service.js';
 
 const deprecateSchedule = deprecateTo('/api/me/work-schedule');
 const toDate = (s: string) => new Date(`${s}T00:00:00.000Z`);

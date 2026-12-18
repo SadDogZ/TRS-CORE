@@ -2,9 +2,9 @@
  * Стандартный development seed: каталог организации, справочник удостоверений и администратор.
  * Демо-персонал и договоры — отдельно: npm run seed:demo
  */
-import { hashPassword } from '../src/core/password.ts';
-import { prisma } from '../src/core/db.ts';
-import { ensureEmployeeAndLegacyRole, initializeOrganizationCatalog } from '../src/modules/organization/organization.service.ts';
+import { hashPassword } from '../src/core/password.js';
+import { prisma } from '../src/core/db.js';
+import { ensureEmployeeAndLegacyRole, initializeOrganizationCatalog } from '../src/modules/organization/organization.service.js';
 
 const CATALOG = [
   { name: 'Удостоверение по охране труда', validityMonths: 36, sortOrder: 1 },

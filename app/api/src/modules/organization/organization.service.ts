@@ -3,12 +3,12 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Prisma, type PrismaClient, type User } from '@prisma/client';
 import { PHOTO_MAX_BYTES, PHOTO_TYPES, todayInTimezone, SYSTEM_ROLE_DIRECTORY, SYSTEM_ROLE_CODES } from '@app/shared';
-import type { Tx } from '../../core/db.ts';
-import { prisma } from '../../core/db.ts';
-import { config } from '../../core/config.ts';
-import { badRequest, conflict, forbidden, notFound } from '../../core/errors.ts';
-import { audit, diffOf } from '../../core/audit.ts';
-import { syncPositionSystemRole } from './positionRoles.ts';
+import type { Tx } from '../../core/db.js';
+import { prisma } from '../../core/db.js';
+import { config } from '../../core/config.js';
+import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { audit, diffOf } from '../../core/audit.js';
+import { syncPositionSystemRole } from './positionRoles.js';
 import type {
   AccountRolesInput,
   AddendumInput,
@@ -37,7 +37,7 @@ import type {
   WorkExecutionInput,
   WorkTypeInput,
   WorkTypeUpdateInput,
-} from './schemas.ts';
+} from './schemas.js';
 
 const EXCLUSIVE_ORG_ROLES = [
   'MANAGER',

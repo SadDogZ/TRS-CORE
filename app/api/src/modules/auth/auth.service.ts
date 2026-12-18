@@ -1,12 +1,12 @@
 import type { User } from '@prisma/client';
 import type { AuthResponse, ChangePasswordRequest, LoginRequest } from '@app/shared';
-import { prisma, withPosition, type UserWithPosition } from '../../core/db.ts';
-import { badRequest, unauthorized } from '../../core/errors.ts';
-import { toUserDto } from '../../core/mappers.ts';
-import { isUsable } from '../../core/auth.ts';
-import { getSettings } from '../../core/settings.ts';
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from './token.service.ts';
-import { hashPassword, verifyPassword } from '../../core/password.ts';
+import { prisma, withPosition, type UserWithPosition } from '../../core/db.js';
+import { badRequest, unauthorized } from '../../core/errors.js';
+import { toUserDto } from '../../core/mappers.js';
+import { isUsable } from '../../core/auth.js';
+import { getSettings } from '../../core/settings.js';
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from './token.service.js';
+import { hashPassword, verifyPassword } from '../../core/password.js';
 
 export { hashPassword };
 

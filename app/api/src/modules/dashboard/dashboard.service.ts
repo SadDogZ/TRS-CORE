@@ -1,13 +1,13 @@
 import type { User } from '@prisma/client';
 import { CREDENTIAL_STATUSES, type DashboardDto } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { fromDbDate } from '../../core/dates.ts';
-import { toUserCredentialDto } from '../../core/mappers.ts';
-import { statusWhere, visibleCredentialWhere } from '../credentials/filters.ts';
-import { getDateContext } from '../../core/settings.ts';
-import { recent } from '../audit/auditLog.service.ts';
-import { unreadCount } from '../notifications/notifications.service.ts';
-import { manageableUserIds } from '../../core/organizationAccess.ts';
+import { prisma } from '../../core/db.js';
+import { fromDbDate } from '../../core/dates.js';
+import { toUserCredentialDto } from '../../core/mappers.js';
+import { statusWhere, visibleCredentialWhere } from '../credentials/filters.js';
+import { getDateContext } from '../../core/settings.js';
+import { recent } from '../audit/auditLog.service.js';
+import { unreadCount } from '../notifications/notifications.service.js';
+import { manageableUserIds } from '../../core/organizationAccess.js';
 
 export async function getDashboard(admin: User): Promise<DashboardDto> {
   const { settings, today } = await getDateContext();

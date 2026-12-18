@@ -1,9 +1,9 @@
 import type { Credential, User } from '@prisma/client';
 import type { CatalogItemDto, CatalogItemRequest } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { notFound } from '../../core/errors.ts';
-import { audit, diffOf } from '../../core/audit.ts';
-import { backfillCatalogItem } from '../credentials/credentials.service.ts';
+import { prisma } from '../../core/db.js';
+import { notFound } from '../../core/errors.js';
+import { audit, diffOf } from '../../core/audit.js';
+import { backfillCatalogItem } from '../credentials/credentials.service.js';
 
 const FIELDS = ['name', 'validityMonths', 'sortOrder', 'isArchived'] as const;
 

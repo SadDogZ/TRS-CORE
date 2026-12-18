@@ -1,4 +1,4 @@
-import { prisma } from '../src/core/db.ts';
+import { prisma } from '../src/core/db.js';
 
 const rows = await prisma.$queryRaw<
   { migration_name: string; finished_at: Date | null; rolled_back_at: Date | null }[]

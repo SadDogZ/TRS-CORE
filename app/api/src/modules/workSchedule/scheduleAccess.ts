@@ -1,7 +1,7 @@
 import type { User } from '@prisma/client';
-import { forbidden } from '../../core/errors.ts';
-import { prisma } from '../../core/db.ts';
-import { manageableUserIds, systemRoleCodes } from '../../core/organizationAccess.ts';
+import { forbidden } from '../../core/errors.js';
+import { prisma } from '../../core/db.js';
+import { manageableUserIds, systemRoleCodes } from '../../core/organizationAccess.js';
 
 const EDITORS = ['ADMIN', 'MANAGER', 'COORDINATOR'];
 

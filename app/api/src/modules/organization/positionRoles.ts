@@ -1,5 +1,5 @@
-import type { Tx } from '../../core/db.ts';
-import { conflict } from '../../core/errors.ts';
+import type { Tx } from '../../core/db.js';
+import { conflict } from '../../core/errors.js';
 import type { SystemRoleCode } from '@app/shared';
 
 /** Synchronizes only grants owned by a job position, preserving unrelated grants. */

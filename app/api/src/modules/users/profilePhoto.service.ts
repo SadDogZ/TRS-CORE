@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { User } from '@prisma/client';
-import { config } from '../../core/config.ts';
-import { prisma } from '../../core/db.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
-import { audit } from '../../core/audit.ts';
+import { config } from '../../core/config.js';
+import { prisma } from '../../core/db.js';
+import { badRequest, notFound } from '../../core/errors.js';
+import { audit } from '../../core/audit.js';
 
 function detect(body: Buffer): { mime: string; ext: string } | null {
   if (body.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return { mime: 'image/jpeg', ext: 'jpg' };

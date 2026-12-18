@@ -1,6 +1,6 @@
-import { config } from './config.ts';
-import { logger } from './logger.ts';
-import { sendSmtp } from './smtp.ts';
+import { config } from './config.js';
+import { logger } from './logger.js';
+import { sendSmtp } from './smtp.js';
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 

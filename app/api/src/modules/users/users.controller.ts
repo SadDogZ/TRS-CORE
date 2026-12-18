@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../core/auth.ts';
-import { idParam, validQuery } from '../../core/validate.ts';
-import { toUserDto } from '../../core/mappers.ts';
-import { getSettings } from '../../core/settings.ts';
-import * as users from './users.service.ts';
-import { adminListForUser } from '../credentials/credentials.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { idParam, validQuery } from '../../core/validate.js';
+import { toUserDto } from '../../core/mappers.js';
+import { getSettings } from '../../core/settings.js';
+import * as users from './users.service.js';
+import { adminListForUser } from '../credentials/credentials.service.js';
 
 // ---------- Администратор ----------
 

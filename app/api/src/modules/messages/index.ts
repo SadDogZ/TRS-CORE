@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { paginationQuerySchema, sendMessageSchema, object, optional, int } from '@app/shared';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.ts';
-import { validate } from '../../core/validate.ts';
-import * as controller from './messages.controller.ts';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.js';
+import { validate } from '../../core/validate.js';
+import * as controller from './messages.controller.js';
 
 const mailboxQuerySchema = object({
   page: int({ min: 1, default: 1 }),

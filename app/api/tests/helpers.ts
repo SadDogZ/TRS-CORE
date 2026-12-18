@@ -2,11 +2,11 @@ import { execSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { SystemRoleCode } from '@app/shared';
-import { createApp } from '../src/app.ts';
+import { createApp } from '../src/app.js';
 
-import { prisma } from '../src/core/db.ts';
-import { hashPassword } from '../src/core/password.ts';
-import { ensureEmployeeAndLegacyRole, initializeOrganizationCatalog } from '../src/modules/organization/organization.service.ts';
+import { prisma } from '../src/core/db.js';
+import { hashPassword } from '../src/core/password.js';
+import { ensureEmployeeAndLegacyRole, initializeOrganizationCatalog } from '../src/modules/organization/organization.service.js';
 
 export const PASSWORD = 'password123';
 const passwordHash = await hashPassword(PASSWORD);

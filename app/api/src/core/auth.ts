@@ -1,9 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { User } from '@prisma/client';
-import { prisma, withPosition, type UserWithPosition } from './db.ts';
-import { forbidden, unauthorized } from './errors.ts';
-import { asyncHandler } from './asyncHandler.ts';
-import { verifyAccessToken } from '../modules/auth/token.service.ts';
+import { prisma, withPosition, type UserWithPosition } from './db.js';
+import { forbidden, unauthorized } from './errors.js';
+import { asyncHandler } from './asyncHandler.js';
+import { verifyAccessToken } from '../modules/auth/token.service.js';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

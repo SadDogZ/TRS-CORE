@@ -1,7 +1,7 @@
 import type { Credential, User, UserCredential } from '@prisma/client';
 import { getCredentialStatus, parse, uiSettingsSchema, SYSTEM_ROLE_CODES, type StatusThresholds, type UserCredentialDto, type UserDto } from '@app/shared';
-import { fromDbDate } from './dates.ts';
-import type { UserWithPosition } from './db.ts';
+import { fromDbDate } from './dates.js';
+import type { UserWithPosition } from './db.js';
 
 /** Пароль и служебные поля в ответ API не попадают. */
 export function toUserDto(user: UserWithPosition): UserDto {

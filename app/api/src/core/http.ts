@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
-import { config } from './config.ts';
-import { logger } from './logger.ts';
+import { config } from './config.js';
+import { logger } from './logger.js';
 
 /** Базовые заголовки безопасности. */
 export function securityHeaders(_req: Request, res: Response, next: NextFunction) {

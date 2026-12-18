@@ -1,4 +1,4 @@
-import { prisma } from '../src/core/db.ts';
+import { prisma } from '../src/core/db.js';
 
 type MissingAssignment = {
   employeeId: number;

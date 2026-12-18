@@ -14,7 +14,7 @@ const apiEnvArg = existsSync(apiEnvPath)
   : existsSync(apiEnvExamplePath)
     ? '--env-file=.env.example'
     : null;
-const apiArgs = ['--watch', ...(apiEnvArg ? [apiEnvArg] : []), 'src/server.ts'];
+const apiArgs = ['--import=tsx', '--watch', ...(apiEnvArg ? [apiEnvArg] : []), 'src/server.ts'];
 
 const processes = [
   ['web', ['build.mjs', '--watch'], dir('../app/web/')],

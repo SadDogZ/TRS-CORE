@@ -1,5 +1,5 @@
-import { prisma } from '../src/core/db.ts';
-import { ALLOWED_POSITIONS, DEMO_CUSTOMERS, ROTATION_TEMPLATE_NAME, buildDemoRoster } from './seed-shared.ts';
+import { prisma } from '../src/core/db.js';
+import { ALLOWED_POSITIONS, DEMO_CUSTOMERS, ROTATION_TEMPLATE_NAME, buildDemoRoster } from './seed-shared.js';
 
 async function main() {
   const roster = buildDemoRoster();

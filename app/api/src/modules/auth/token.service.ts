@@ -1,5 +1,5 @@
-import { config } from '../../core/config.ts';
-import { signJwt, verifyJwt } from '../../core/jwt.ts';
+import { config } from '../../core/config.js';
+import { signJwt, verifyJwt } from '../../core/jwt.js';
 
 export interface AccessPayload {
   sub: number;

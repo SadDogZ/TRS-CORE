@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { config } from './core/config.ts';
-import { errorHandler, notFoundHandler } from './core/error.ts';
-import { requestLog, securityHeaders } from './core/http.ts';
-import { modules } from './modules/index.ts';
+import { config } from './core/config.js';
+import { errorHandler, notFoundHandler } from './core/error.js';
+import { requestLog, securityHeaders } from './core/http.js';
+import { modules } from './modules/index.js';
 
 export function createApp() {
   const app = express();

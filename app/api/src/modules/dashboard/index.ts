@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from 'express';
-import { currentUser, requireSystemRole } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { deprecateTo, signedIn, type AppModule } from '../../core/module.ts';
-import { getDashboard } from './dashboard.service.ts';
+import { currentUser, requireSystemRole } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { deprecateTo, signedIn, type AppModule } from '../../core/module.js';
+import { getDashboard } from './dashboard.service.js';
 
 /** Дашборд администратора: счётчики по статусам, ближайшие истечения, последние изменения. */
 const router = Router();

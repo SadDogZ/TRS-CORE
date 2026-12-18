@@ -1,10 +1,10 @@
 import { Prisma, type User } from '@prisma/client';
 import { addDays } from '@app/shared';
-import { audit, diffOf } from '../../core/audit.ts';
-import { prisma, type Tx } from '../../core/db.ts';
-import { badRequest, conflict, forbidden, notFound } from '../../core/errors.ts';
-import { conflictDatesForYear, type ConflictWork } from './conflicts.ts';
-import type { PlannedWorkInput, PlannedWorkStatusInput } from './plannedWork.schema.ts';
+import { audit, diffOf } from '../../core/audit.js';
+import { prisma, type Tx } from '../../core/db.js';
+import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
+import { conflictDatesForYear, type ConflictWork } from './conflicts.js';
+import type { PlannedWorkInput, PlannedWorkStatusInput } from './plannedWork.schema.js';
 
 const INCLUDE = {
   base: { select: { id: true, name: true } },

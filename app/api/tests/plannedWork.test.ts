@@ -1,9 +1,9 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
-import { conflictDatesForYear, splitWorkSegments, type ConflictWork } from '../src/modules/plannedWork/conflicts.ts';
-import { api, createUser, resetDb, startServer, stopServer, tokenFor } from './helpers.ts';
+import { prisma } from '../src/core/db.js';
+import { conflictDatesForYear, splitWorkSegments, type ConflictWork } from '../src/modules/plannedWork/conflicts.js';
+import { api, createUser, resetDb, startServer, stopServer, tokenFor } from './helpers.js';
 
 const iso = (offset = 0) => addDays(new Date().toISOString().slice(0, 10), offset);
 

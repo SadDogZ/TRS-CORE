@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { authenticate, requirePasswordChanged, requireSystemRole } from './auth.ts';
+import { authenticate, requirePasswordChanged, requireSystemRole } from './auth.js';
 
 /**
  * Функциональный модуль системы: свои маршруты API и (необязательно) фоновые задачи.

@@ -1,8 +1,8 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { addMonths, todayInTimezone } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
-import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.ts';
+import { prisma } from '../src/core/db.js';
+import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.js';
 
 const today = () => todayInTimezone('Europe/Moscow');
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');

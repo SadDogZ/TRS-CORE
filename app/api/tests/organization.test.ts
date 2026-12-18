@@ -1,8 +1,8 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { todayInTimezone } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
-import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.ts';
+import { prisma } from '../src/core/db.js';
+import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.js';
 
 const iso = (offset = 0) => {
   const date = new Date(`${todayInTimezone('Europe/Moscow')}T00:00:00.000Z`);

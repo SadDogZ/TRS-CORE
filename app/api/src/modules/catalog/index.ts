@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { catalogItemSchema } from '@app/shared';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { adminOnly, type AppModule } from '../../core/module.ts';
-import { validate } from '../../core/validate.ts';
-import * as controller from './catalog.controller.ts';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { adminOnly, type AppModule } from '../../core/module.js';
+import { validate } from '../../core/validate.js';
+import * as controller from './catalog.controller.js';
 
 /** Справочник удостоверений: название и срок действия. */
 const router = Router();

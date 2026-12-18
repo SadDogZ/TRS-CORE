@@ -1,8 +1,8 @@
-import { prisma, type Tx } from '../../core/db.ts';
-import { audit } from '../../core/audit.ts';
-import { badRequest, forbidden, notFound } from '../../core/errors.ts';
+import { prisma, type Tx } from '../../core/db.js';
+import { audit } from '../../core/audit.js';
+import { badRequest, forbidden, notFound } from '../../core/errors.js';
 import type { User } from '@prisma/client';
-import type { CustomerSiteWorkInput } from './customerSiteWork.schema.ts';
+import type { CustomerSiteWorkInput } from './customerSiteWork.schema.js';
 
 const dateOnly = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const INCLUDE = {

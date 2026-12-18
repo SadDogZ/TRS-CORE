@@ -1,9 +1,9 @@
 import { getCredentialStatus, type OverviewDto } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { fromDbDate } from '../../core/dates.ts';
-import { getDateContext } from '../../core/settings.ts';
+import { prisma } from '../../core/db.js';
+import { fromDbDate } from '../../core/dates.js';
+import { getDateContext } from '../../core/settings.js';
 import type { User } from '@prisma/client';
-import { manageableUserIds } from '../../core/organizationAccess.ts';
+import { manageableUserIds } from '../../core/organizationAccess.js';
 
 /** Сводная таблица: строки — сотрудники, столбцы — удостоверения справочника, в ячейках дата окончания и статус. */
 export async function getOverview(actor: User, query: { q?: string; positionId?: number }): Promise<OverviewDto> {

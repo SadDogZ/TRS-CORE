@@ -1,6 +1,6 @@
 import type { Prisma, User } from '@prisma/client';
-import { forbidden } from './errors.ts';
-import { prisma } from './db.ts';
+import { forbidden } from './errors.js';
+import { prisma } from './db.js';
 
 export async function systemRoleCodes(userId: number): Promise<string[]> {
   const grants = await prisma.userSystemRole.findMany({

@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { currentUser } from '../../core/auth.ts';
-import { badRequest } from '../../core/errors.ts';
-import { signedIn, type AppModule } from '../../core/module.ts';
-import { idParam, validate, validQuery } from '../../core/validate.ts';
-import { plannedWorkSchema, plannedWorkStatusSchema, plannedWorkYearSchema } from './plannedWork.schema.ts';
-import * as service from './plannedWork.service.ts';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { currentUser } from '../../core/auth.js';
+import { badRequest } from '../../core/errors.js';
+import { signedIn, type AppModule } from '../../core/module.js';
+import { idParam, validate, validQuery } from '../../core/validate.js';
+import { plannedWorkSchema, plannedWorkStatusSchema, plannedWorkYearSchema } from './plannedWork.schema.js';
+import * as service from './plannedWork.service.js';
 
 const router = Router();
 router.use(...signedIn);

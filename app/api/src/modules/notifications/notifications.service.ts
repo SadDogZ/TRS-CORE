@@ -7,12 +7,12 @@ import {
   type NotificationDto,
   type Paginated,
 } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { notFound } from '../../core/errors.ts';
-import { fromDbDate, toDbDate } from '../../core/dates.ts';
-import { getDateContext } from '../../core/settings.ts';
-import { statusWhere, visibleCredentialWhere } from '../credentials/filters.ts';
-import { expiryEmail, mailEnabled, sendMail, type ExpiryLine } from '../../core/mail.ts';
+import { prisma } from '../../core/db.js';
+import { notFound } from '../../core/errors.js';
+import { fromDbDate, toDbDate } from '../../core/dates.js';
+import { getDateContext } from '../../core/settings.js';
+import { statusWhere, visibleCredentialWhere } from '../credentials/filters.js';
+import { expiryEmail, mailEnabled, sendMail, type ExpiryLine } from '../../core/mail.js';
 
 /** Дополнительный порог между «жёлтым» и «красным». */
 const EXTRA_THRESHOLD_DAYS = 30;

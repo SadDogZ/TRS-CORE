@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { parse, type Validator } from '@app/shared';
-import { badRequest } from './errors.ts';
+import { badRequest } from './errors.js';
 
 // req.query в Express — геттер, поэтому проверенный query храним отдельно
 type QueryRequest = Request & { validQuery: unknown };

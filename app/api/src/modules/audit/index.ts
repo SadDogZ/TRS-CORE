@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from 'express';
 import { auditListQuerySchema } from '@app/shared';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { adminOnly, type AppModule } from '../../core/module.ts';
-import { validQuery, validate } from '../../core/validate.ts';
-import * as auditLog from './auditLog.service.ts';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { adminOnly, type AppModule } from '../../core/module.js';
+import { validQuery, validate } from '../../core/validate.js';
+import * as auditLog from './auditLog.service.js';
 
 /** Журнал действий: кто, что и когда изменил. Запись в журнал — core/audit.ts. */
 const router = Router();

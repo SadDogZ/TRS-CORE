@@ -1,5 +1,5 @@
 import { DEFAULT_THRESHOLDS, DEFAULT_TIMEZONE, todayInTimezone, type AppSettingsDto } from '@app/shared';
-import { prisma } from './db.ts';
+import { prisma } from './db.js';
 
 const DEFAULTS: Record<keyof AppSettingsDto, string> = {
   yellowDays: String(DEFAULT_THRESHOLDS.yellowDays),

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../core/auth.ts';
-import { idParam, validQuery } from '../../core/validate.ts';
-import * as notifications from './notifications.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { idParam, validQuery } from '../../core/validate.js';
+import * as notifications from './notifications.service.js';
 
 export async function list(req: Request, res: Response) {
   res.json(await notifications.list(currentUser(req).id, validQuery(req)));

@@ -52,7 +52,9 @@ export const UI_MESSAGES = {
 
 export type MessageKey = string;
 export function translate(language: Language, key: string, values?: Record<string, string | number>): string {
-  const message = key.split('.').reduce<unknown>((current, part) => current && typeof current === 'object' && part in current ? (current as Record<string, unknown>)[part] : undefined, UI_MESSAGES[language]) as string | undefined;
+  const message = key.split('.').reduce<unknown>((current, part) => current 
+                                                                  && typeof current === 'object' 
+                                                                  && part in current ? (current as Record<string, unknown>)[part] : undefined, UI_MESSAGES[language]) as string | undefined;
   if (typeof message !== 'string') return key;
   return values ? message.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? '')) : message;
 }

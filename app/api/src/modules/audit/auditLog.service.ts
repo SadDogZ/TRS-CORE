@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { AuditLogDto, Paginated } from '@app/shared';
-import { prisma } from '../../core/db.ts';
+import { prisma } from '../../core/db.js';
 
 const include = {
   actor: { select: { id: true, fullName: true } },

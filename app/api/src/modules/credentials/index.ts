@@ -1,13 +1,13 @@
 import express, { Router } from 'express';
 import { PHOTO_MAX_BYTES, adminCredentialUpdateSchema, credentialListQuerySchema, userCredentialUpdateSchema } from '@app/shared';
-import { currentUser, requireSystemRole } from '../../core/auth.ts';
-import { systemRoleCodes } from '../../core/organizationAccess.ts';
-import { forbidden } from '../../core/errors.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { signedIn, type AppModule } from '../../core/module.ts';
-import { validate } from '../../core/validate.ts';
-import * as credentials from './credentials.controller.ts';
-import * as photos from './photos.controller.ts';
+import { currentUser, requireSystemRole } from '../../core/auth.js';
+import { systemRoleCodes } from '../../core/organizationAccess.js';
+import { forbidden } from '../../core/errors.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { signedIn, type AppModule } from '../../core/module.js';
+import { validate } from '../../core/validate.js';
+import * as credentials from './credentials.controller.js';
+import * as photos from './photos.controller.js';
 
 /** Администратор и руководители видят только сотрудников своей активной области. */
 const admin = Router();

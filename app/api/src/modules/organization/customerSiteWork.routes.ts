@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { currentUser } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { signedIn, type AppModule } from '../../core/module.ts';
-import { idParam, validate } from '../../core/validate.ts';
-import { customerSiteWorkSchema } from './customerSiteWork.schema.ts';
-import * as service from './customerSiteWork.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { signedIn, type AppModule } from '../../core/module.js';
+import { idParam, validate } from '../../core/validate.js';
+import { customerSiteWorkSchema } from './customerSiteWork.schema.js';
+import * as service from './customerSiteWork.service.js';
 
 const router = Router();
 router.use(...signedIn);

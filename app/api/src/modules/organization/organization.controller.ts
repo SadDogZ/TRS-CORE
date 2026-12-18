@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
-import { badRequest } from '../../core/errors.ts';
-import { currentUser } from '../../core/auth.ts';
-import { idParam } from '../../core/validate.ts';
-import * as service from './organization.service.ts';
+import { badRequest } from '../../core/errors.js';
+import { currentUser } from '../../core/auth.js';
+import { idParam } from '../../core/validate.js';
+import * as service from './organization.service.js';
 
 const categories = ['assignment', 'contract', 'addendum', 'work'] as const;
 

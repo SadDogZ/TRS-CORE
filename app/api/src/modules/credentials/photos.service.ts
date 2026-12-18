@@ -3,12 +3,12 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { User } from '@prisma/client';
 import { PHOTO_TYPES } from '@app/shared';
-import { config } from '../../core/config.ts';
-import { prisma } from '../../core/db.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
-import { audit } from '../../core/audit.ts';
-import { isAdministrator } from '../../core/auth.ts';
-import { manageableUserIds } from '../../core/organizationAccess.ts';
+import { config } from '../../core/config.js';
+import { prisma } from '../../core/db.js';
+import { badRequest, notFound } from '../../core/errors.js';
+import { audit } from '../../core/audit.js';
+import { isAdministrator } from '../../core/auth.js';
+import { manageableUserIds } from '../../core/organizationAccess.js';
 
 type PhotoType = (typeof PHOTO_TYPES)[number];
 

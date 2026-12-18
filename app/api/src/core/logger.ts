@@ -1,4 +1,4 @@
-import { config } from './config.ts';
+import { config } from './config.js';
 
 function write(level: 'info' | 'error', message: string, data?: unknown) {
   if (config.isTest) return;

@@ -1,11 +1,11 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, addMonths, todayInTimezone } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
-import { checkExpiryNotifications } from '../src/modules/notifications/notifications.service.ts';
-import { signJwt, verifyJwt } from '../src/core/jwt.ts';
-import { hashPassword, verifyPassword } from '../src/core/password.ts';
-import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.ts';
+import { prisma } from '../src/core/db.js';
+import { checkExpiryNotifications } from '../src/modules/notifications/notifications.service.js';
+import { signJwt, verifyJwt } from '../src/core/jwt.js';
+import { hashPassword, verifyPassword } from '../src/core/password.js';
+import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.js';
 
 const today = () => todayInTimezone('Europe/Moscow');
 

@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import type { Prisma } from '@prisma/client';
 import { radarCardListQuerySchema, radarCardSchema, type Paginated, type RadarCardDto, type RadarCardRequest } from '@app/shared';
-import { currentUser, isAdministrator } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { deprecatedAlias, signedIn, type AppModule } from '../../core/module.ts';
-import { idParam, validQuery, validate } from '../../core/validate.ts';
-import { prisma } from '../../core/db.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
+import { currentUser, isAdministrator } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { deprecatedAlias, signedIn, type AppModule } from '../../core/module.js';
+import { idParam, validQuery, validate } from '../../core/validate.js';
+import { prisma } from '../../core/db.js';
+import { badRequest, notFound } from '../../core/errors.js';
 const userSelect = { id: true, fullName: true, login: true } as const;
 const toDto = (row: any): RadarCardDto => ({ ...row, incidentDate: row.incidentDate.toISOString().slice(0, 10), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), customer: row.customer ? { id: row.customer.id, name: row.customer.name } : null });
 function dateWhere(q: any): Prisma.RadarCardWhereInput { if (q.previousMonth) { const now = new Date(); return { incidentDate: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), lt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } }; } return (q.from || q.to) ? { incidentDate: { ...(q.from && { gte: new Date(`${q.from}T00:00:00Z`) }), ...(q.to && { lte: new Date(`${q.to}T23:59:59Z`) }) } } : {}; }

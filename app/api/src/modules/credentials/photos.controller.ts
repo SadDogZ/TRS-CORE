@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../core/auth.ts';
-import { idParam } from '../../core/validate.ts';
-import * as photos from './photos.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { idParam } from '../../core/validate.js';
+import * as photos from './photos.service.js';
 
 export async function upload(req: Request, res: Response) {
   res.json(await photos.savePhoto(currentUser(req), idParam(req), req.body));

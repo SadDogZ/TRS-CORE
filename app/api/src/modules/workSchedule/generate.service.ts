@@ -1,9 +1,9 @@
 import type { User } from '@prisma/client';
 import { addDays, groupScheduleDays, type ScheduleGenerateRequest, type WorkDayStatus } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { badRequest, conflict } from '../../core/errors.ts';
-import { assertCanEditSchedule } from './scheduleAccess.ts';
-import { getScheduleIntervals, replaceScheduleRanges } from './schedule.service.ts';
+import { prisma } from '../../core/db.js';
+import { badRequest, conflict } from '../../core/errors.js';
+import { assertCanEditSchedule } from './scheduleAccess.js';
+import { getScheduleIntervals, replaceScheduleRanges } from './schedule.service.js';
 
 export interface ScheduleGenerateConflict {
   userId: number;

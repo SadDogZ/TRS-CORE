@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import express from 'express';
 import { PHOTO_MAX_BYTES, updateUserSchema } from '@app/shared';
-import { accountRolesSchema, addendumSchema, assignmentSchema, baseSchema, baseUpdateSchema, bulkWellContractBasisSchema, contractPermissionSchema, contractSchema, contractUpdateSchema, customerObjectCoordinatorAssignmentSchema, customerObjectSchema, customerRepresentativeSchema, customerSchema, customerUpdateSchema, employeeManagerSchema, employeeProfileSchema, mineCoordinatorSchema, mineSchema, padSchema, padUpdateSchema, personnelCreateSchema, statusCatalogSchema, statusCatalogUpdateSchema, wellContractBasisSchema, wellSchema, workAuthorizationSchema, workExecutionSchema, workTypeSchema, workTypeUpdateSchema } from './schemas.ts';
-import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { validate } from '../../core/validate.ts';
-import * as controller from './organization.controller.ts';
-import * as usersController from '../users/users.controller.ts';
+import { accountRolesSchema, addendumSchema, assignmentSchema, baseSchema, baseUpdateSchema, bulkWellContractBasisSchema, contractPermissionSchema, contractSchema, contractUpdateSchema, customerObjectCoordinatorAssignmentSchema, customerObjectSchema, customerRepresentativeSchema, customerSchema, customerUpdateSchema, employeeManagerSchema, employeeProfileSchema, mineCoordinatorSchema, mineSchema, padSchema, padUpdateSchema, personnelCreateSchema, statusCatalogSchema, statusCatalogUpdateSchema, wellContractBasisSchema, wellSchema, workAuthorizationSchema, workExecutionSchema, workTypeSchema, workTypeUpdateSchema } from './schemas.js';
+import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { validate } from '../../core/validate.js';
+import * as controller from './organization.controller.js';
+import * as usersController from '../users/users.controller.js';
 
 const deprecatePersonnel = deprecateTo('/api/me/personnel');
 

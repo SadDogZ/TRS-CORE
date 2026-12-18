@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { ifoProposalSchema, type IfoProposalDto, type IfoProposalRequest, type Paginated } from '@app/shared';
-import { currentUser, isAdministrator } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { deprecatedAlias, signedIn, type AppModule } from '../../core/module.ts';
-import { prisma } from '../../core/db.ts';
-import { idParam, validate } from '../../core/validate.ts';
-import { notFound } from '../../core/errors.ts';
+import { currentUser, isAdministrator } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { deprecatedAlias, signedIn, type AppModule } from '../../core/module.js';
+import { prisma } from '../../core/db.js';
+import { idParam, validate } from '../../core/validate.js';
+import { notFound } from '../../core/errors.js';
 const proposerSelect = { id: true, fullName: true, login: true } as const;
 const toDto = (row: any): IfoProposalDto => ({ ...row, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() });
 async function list(where: { proposerId?: number }, page: number, pageSize: number) { const [items, total] = await Promise.all([prisma.ifoProposal.findMany({ where, include: { proposer: { select: proposerSelect } }, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }), prisma.ifoProposal.count({ where })]); return { items: items.map(toDto), total, page, pageSize } satisfies Paginated<IfoProposalDto>; }

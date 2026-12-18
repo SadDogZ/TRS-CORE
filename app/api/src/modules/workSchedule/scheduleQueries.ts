@@ -1,6 +1,6 @@
 import { countScheduleDaysByStatus, expandScheduleIntervals, WORK_DAY_STATUSES, type WorkDayStatus } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { getAnnualScheduleIntervals, getScheduleIntervals, intervalDto, yearBounds } from './schedule.service.ts';
+import { prisma } from '../../core/db.js';
+import { getAnnualScheduleIntervals, getScheduleIntervals, intervalDto, yearBounds } from './schedule.service.js';
 
 export async function loadDailySchedule(userId: number, year: number) {
   const bounds = yearBounds(year);

@@ -1,8 +1,8 @@
 import type { Position, User } from '@prisma/client';
 import type { PositionDto, PositionRequest } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { badRequest, conflict, notFound } from '../../core/errors.ts';
-import { audit, diffOf } from '../../core/audit.ts';
+import { prisma } from '../../core/db.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { audit, diffOf } from '../../core/audit.js';
 
 type Row = Position & { _count: { users: number }; systemRole: { id: number; code: string; name: string; description: string; isActive: boolean } };
 

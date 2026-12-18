@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { changePasswordSchema, loginRequestSchema } from '@app/shared';
-import { config } from '../../core/config.ts';
-import { authenticate } from '../../core/auth.ts';
-import { failedAttemptsLimiter } from '../../core/http.ts';
-import { validate } from '../../core/validate.ts';
-import { asyncHandler } from '../../core/asyncHandler.ts';
-import type { AppModule } from '../../core/module.ts';
-import * as auth from './auth.controller.ts';
+import { config } from '../../core/config.js';
+import { authenticate } from '../../core/auth.js';
+import { failedAttemptsLimiter } from '../../core/http.js';
+import { validate } from '../../core/validate.js';
+import { asyncHandler } from '../../core/asyncHandler.js';
+import type { AppModule } from '../../core/module.js';
+import * as auth from './auth.controller.js';
 
 const loginLimiter = failedAttemptsLimiter({
   limit: config.isTest ? 1000 : 10,

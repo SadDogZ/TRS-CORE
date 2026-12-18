@@ -1,6 +1,6 @@
 import cluster from 'node:cluster';
-import { config } from './core/config.ts';
-import { logger } from './core/logger.ts';
+import { config } from './core/config.js';
+import { logger } from './core/logger.js';
 
 /**
  * Точка входа. При config.workers > 1 — кластер: главный процесс запускает по рабочему процессу
@@ -45,9 +45,9 @@ function startPrimary(count: number) {
 }
 
 async function startWorker(runJobs: boolean) {
-  const { createApp } = await import('./app.ts');
-  const { prisma } = await import('./core/db.ts');
-  const { modules } = await import('./modules/index.ts');
+  const { createApp } = await import('./app.js');
+  const { prisma } = await import('./core/db.js');
+  const { modules } = await import('./modules/index.js');
 
   const server = createApp().listen(config.port);
   let attempts = 0;

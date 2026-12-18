@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../core/auth.ts';
-import { idParam } from '../../core/validate.ts';
-import * as service from './positions.service.ts';
+import { currentUser } from '../../core/auth.js';
+import { idParam } from '../../core/validate.js';
+import * as service from './positions.service.js';
 
 export async function list(req: Request, res: Response) {
   res.json(await service.list(req.query.archived === 'true'));

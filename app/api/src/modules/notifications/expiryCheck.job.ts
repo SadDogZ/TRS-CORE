@@ -1,7 +1,7 @@
 import { DEFAULT_TIMEZONE } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { logger } from '../../core/logger.ts';
-import { checkExpiryNotifications, sendAdminEmailDigest } from './notifications.service.ts';
+import { prisma } from '../../core/db.js';
+import { logger } from '../../core/logger.js';
+import { checkExpiryNotifications, sendAdminEmailDigest } from './notifications.service.js';
 
 const RUN_HOUR = 8;
 const TICK_MS = 10 * 60 * 1000;

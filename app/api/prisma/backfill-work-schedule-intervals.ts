@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { groupScheduleDays, type WorkDayStatus } from '@app/shared';
-import { prisma } from '../src/core/db.ts';
+import { prisma } from '../src/core/db.js';
 
 const apply = process.argv.includes('--apply');
 

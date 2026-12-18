@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { overviewQuerySchema } from '@app/shared';
-import { currentUser, requireSystemRole } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { signedIn, type AppModule } from '../../core/module.ts';
-import { validQuery, validate } from '../../core/validate.ts';
-import { getDashboard } from '../dashboard/dashboard.service.ts';
-import { getOverview } from '../overview/overview.service.ts';
-import { listEmployees, listWorkspaceContracts } from '../organization/organization.service.ts';
+import { currentUser, requireSystemRole } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { signedIn, type AppModule } from '../../core/module.js';
+import { validQuery, validate } from '../../core/validate.js';
+import { getDashboard } from '../dashboard/dashboard.service.js';
+import { getOverview } from '../overview/overview.service.js';
+import { listEmployees, listWorkspaceContracts } from '../organization/organization.service.js';
 
 const personnel = Router();
 personnel.use(...signedIn);

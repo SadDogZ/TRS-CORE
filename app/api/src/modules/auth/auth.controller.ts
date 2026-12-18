@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
-import { config } from '../../core/config.ts';
-import { currentUser } from '../../core/auth.ts';
-import { readCookie } from '../../core/http.ts';
-import * as authService from './auth.service.ts';
+import { config } from '../../core/config.js';
+import { currentUser } from '../../core/auth.js';
+import { readCookie } from '../../core/http.js';
+import * as authService from './auth.service.js';
 
 const REFRESH_COOKIE = 'refresh_token';
 

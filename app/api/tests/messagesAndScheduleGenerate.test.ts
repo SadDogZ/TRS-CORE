@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { prisma } from '../src/core/db.ts';
-import { api, createUser, resetDb, startServer, stopServer, tokenFor } from './helpers.ts';
+import { prisma } from '../src/core/db.js';
+import { api, createUser, resetDb, startServer, stopServer, tokenFor } from './helpers.js';
 
 describe('messages scope and schedule generation', () => {
   before(startServer);

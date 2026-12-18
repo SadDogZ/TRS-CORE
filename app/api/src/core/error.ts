@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import type { ApiErrorBody } from '@app/shared';
-import { HttpError } from './errors.ts';
-import { logger } from './logger.ts';
+import { HttpError } from './errors.js';
+import { logger } from './logger.js';
 
 export function notFoundHandler(_req: Request, res: Response<ApiErrorBody>) {
   res.status(404).json({ error: 'Маршрут не найден' });

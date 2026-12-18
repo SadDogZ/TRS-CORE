@@ -10,17 +10,17 @@ import {
   type UserListItemDto,
   USER_LIST_FILTERS,
 } from '@app/shared';
-import { prisma, withPosition, type UserWithPosition } from '../../core/db.ts';
-import { badRequest, conflict, notFound } from '../../core/errors.ts';
-import { toUserDto } from '../../core/mappers.ts';
-import { audit, diffOf } from '../../core/audit.ts';
-import { hashPassword } from '../auth/auth.service.ts';
-import { ensureUserCredentials } from '../credentials/credentials.service.ts';
+import { prisma, withPosition, type UserWithPosition } from '../../core/db.js';
+import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { toUserDto } from '../../core/mappers.js';
+import { audit, diffOf } from '../../core/audit.js';
+import { hashPassword } from '../auth/auth.service.js';
+import { ensureUserCredentials } from '../credentials/credentials.service.js';
 import { daysBetween } from '@app/shared';
-import { statusWhere, visibleCredentialWhere } from '../credentials/filters.ts';
-import { getDateContext } from '../../core/settings.ts';
-import { assignEmployeeInTransaction, assertEmployeeBaseAssignable, assertManageableEmployee, ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/organization.service.ts';
-import type { AssignmentInput, PersonnelCreateInput } from '../organization/schemas.ts';
+import { statusWhere, visibleCredentialWhere } from '../credentials/filters.js';
+import { getDateContext } from '../../core/settings.js';
+import { assignEmployeeInTransaction, assertEmployeeBaseAssignable, assertManageableEmployee, ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/organization.service.js';
+import type { AssignmentInput, PersonnelCreateInput } from '../organization/schemas.js';
 
 const PROFILE_FIELDS = ['fullName', 'positionId', 'phone', 'email', 'isActive'] as const;
 const AUDIT_FIELDS = ['fullName', 'login', 'position', 'phone', 'email', 'isActive'];

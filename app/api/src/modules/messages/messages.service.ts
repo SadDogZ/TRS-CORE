@@ -1,9 +1,9 @@
 import type { User } from '@prisma/client';
 import type { MessageDto, Paginated, SendMessageRequest } from '@app/shared';
-import { prisma } from '../../core/db.ts';
-import { badRequest, forbidden } from '../../core/errors.ts';
-import { audit } from '../../core/audit.ts';
-import { assertMessageableUser, messageableUserIds, systemRoleCodes } from '../../core/organizationAccess.ts';
+import { prisma } from '../../core/db.js';
+import { badRequest, forbidden } from '../../core/errors.js';
+import { audit } from '../../core/audit.js';
+import { assertMessageableUser, messageableUserIds, systemRoleCodes } from '../../core/organizationAccess.js';
 
 function toDto(
   row: {

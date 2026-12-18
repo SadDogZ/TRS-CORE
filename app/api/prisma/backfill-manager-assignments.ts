@@ -7,7 +7,7 @@
 //   node --env-file=.env prisma/backfill-manager-assignments.ts            (dry run, prints planned changes)
 //   node --env-file=.env prisma/backfill-manager-assignments.ts --apply    (applies changes in a transaction)
 
-import { prisma } from '../src/core/db.ts';
+import { prisma } from '../src/core/db.js';
 
 const apply = process.argv.includes('--apply');
 

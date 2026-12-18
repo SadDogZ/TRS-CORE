@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { expiryRangeForStatus, type CredentialStatus, type StatusThresholds } from '@app/shared';
-import { toDbDate } from '../../core/dates.ts';
+import { toDbDate } from '../../core/dates.js';
 
 /**
  * Записи, которые участвуют в списках и статистике:

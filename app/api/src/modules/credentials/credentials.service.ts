@@ -6,16 +6,16 @@ import {
   type Paginated,
   type UserCredentialDto,
 } from '@app/shared';
-import { prisma, type Tx } from '../../core/db.ts';
-import { badRequest, notFound } from '../../core/errors.ts';
-import { toDbDate } from '../../core/dates.ts';
-import { toUserCredentialDto } from '../../core/mappers.ts';
-import { audit, diffOf } from '../../core/audit.ts';
-import { getDateContext } from '../../core/settings.ts';
-import { checkExpiryNotifications } from '../notifications/notifications.service.ts';
-import { statusWhere, visibleCredentialWhere } from './filters.ts';
-import { deletePhotoFile } from './photos.service.ts';
-import { assertManageableUser, manageableUserFilter } from '../../core/organizationAccess.ts';
+import { prisma, type Tx } from '../../core/db.js';
+import { badRequest, notFound } from '../../core/errors.js';
+import { toDbDate } from '../../core/dates.js';
+import { toUserCredentialDto } from '../../core/mappers.js';
+import { audit, diffOf } from '../../core/audit.js';
+import { getDateContext } from '../../core/settings.js';
+import { checkExpiryNotifications } from '../notifications/notifications.service.js';
+import { statusWhere, visibleCredentialWhere } from './filters.js';
+import { deletePhotoFile } from './photos.service.js';
+import { assertManageableUser, manageableUserFilter } from '../../core/organizationAccess.js';
 
 const AUDIT_FIELDS = ['number', 'issueDate', 'expiryDate', 'comment', 'isMarkedForDeletion'] as const;
 

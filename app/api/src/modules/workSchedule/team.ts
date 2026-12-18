@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import { workScheduleIntervalDeleteSchema, workScheduleIntervalSchema, workScheduleQuerySchema, workScheduleUpdateSchema, WORK_DAY_STATUSES } from '@app/shared';
-import { currentUser } from '../../core/auth.ts';
-import { asyncHandler as h } from '../../core/asyncHandler.ts';
-import { deprecateTo, signedIn, type AppModule } from '../../core/module.ts';
-import { idParam, validQuery, validate } from '../../core/validate.ts';
-import { badRequest, forbidden } from '../../core/errors.ts';
-import { prisma } from '../../core/db.ts';
-import { manageableUserIds, systemRoleCodes } from '../../core/organizationAccess.ts';
-import { dayEntryDto, deleteScheduleRange, getScheduleIntervals, intervalDto, setScheduleRange } from './schedule.service.ts';
-import { loadAnnualDaily, loadAnnualIntervals, loadDailySchedule, loadIntervalSchedule } from './scheduleQueries.ts';
+import { currentUser } from '../../core/auth.js';
+import { asyncHandler as h } from '../../core/asyncHandler.js';
+import { deprecateTo, signedIn, type AppModule } from '../../core/module.js';
+import { idParam, validQuery, validate } from '../../core/validate.js';
+import { badRequest, forbidden } from '../../core/errors.js';
+import { prisma } from '../../core/db.js';
+import { manageableUserIds, systemRoleCodes } from '../../core/organizationAccess.js';
+import { dayEntryDto, deleteScheduleRange, getScheduleIntervals, intervalDto, setScheduleRange } from './schedule.service.js';
+import { loadAnnualDaily, loadAnnualIntervals, loadDailySchedule, loadIntervalSchedule } from './scheduleQueries.js';
 
 const deprecateSchedule = deprecateTo('/api/me/work-schedule');
 
