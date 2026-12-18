@@ -120,7 +120,7 @@ export const catalogItemSchema = object({
 export type CatalogItemRequest = Infer<typeof catalogItemSchema>;
 
 export const positionSchema = object({
-  name: text({ max: 150, message: '??????? ???????? ?????????' }),
+  name: text({ max: 150, message: 'Превышена длина названия должност больше 150 символов' }),
   systemRoleId: int({ min: 1 }),
   sortOrder: int({ min: 0, default: 0 }),
 });

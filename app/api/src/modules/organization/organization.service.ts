@@ -109,12 +109,27 @@ const WORKFLOW_STATUSES = {
   ],
 } as const;
 
+/**
+ * Возвращает текущую календарную дату в часовом поясе Europe/Moscow.
+ */
 const today = () => todayInTimezone('Europe/Moscow');
+/**
+ * Преобразует строку даты YYYY-MM-DD в объект Date без привязки времени к локальному часовому поясу.
+ */
 const dateOnly = (value: string) => new Date(`${value}T00:00:00.000Z`);
+/**
+ * Нормализует текст для сравнения: заменяет null/undefined пустой строкой, удаляет пробелы по краям и приводит к нижнему регистру.
+ */
 const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
+/**
+ * Формирует ключ уникальности представителя заказчика из ФИО, телефона, электронной почты и типа связи.
+ */
 const representativeDedupKey = (input: CustomerRepresentativeInput) =>
   `${normalize(input.fullName)}|${normalize(input.phone)}|${normalize(input.email)}|${normalize(input.relationship)}`;
 
+/**
+ * Определяет список БПО, данные которых доступны пользователю: администратору — все активные базы, менеджеру — его база, координатору — базы закреплённых объектов заказчика.
+ */
 async function customerScopeBaseIds(tx: Database, actor: User, roles: string[]) {
   if (isAdministrator(actor, roles)) {
     const bases = await tx.base.findMany({ where: { isActive: true }, select: { id: true } });
@@ -136,6 +151,9 @@ async function customerScopeBaseIds(tx: Database, actor: User, roles: string[]) 
   return [];
 }
 
+/**
+ * Инициализирует системные справочники TRS: роли, статусы назначений, договоров, допсоглашений и работ, базы, должности и типы работ. Использует upsert, поэтому повторный запуск не создаёт дубликаты.
+ */
 export async function initializeOrganizationCatalog() {
   await Promise.all([
     ...SYSTEM_ROLE_CODES.map((code) => {
@@ -168,6 +186,9 @@ export async function initializeOrganizationCatalog() {
   ]);
 }
 
+/**
+ * Гарантирует наличие карточки Employee и действующего начального назначения для пользователя; синхронизирует системную роль с должностью.
+ */
 export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: number) {
   const employee =
     (await tx.employee.findUnique({ where: { userId: user.id } })) ??
@@ -205,6 +226,9 @@ export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: 
   return employee;
 }
 
+/**
+ * Обновляет должность сотрудника и связанную системную роль. Если назначение уже действовало ранее, закрывает его и создаёт новую историческую запись; изменение вносит в журнал.
+ */
 export async function updateEmployeePosition(tx: Tx, user: User, positionId: number | null, actorId: number) {
   const employee = await ensureEmployeeAndLegacyRole(tx, user, actorId);
   const existing = await currentAssignment(tx, employee.id);
@@ -257,6 +281,9 @@ export async function updateEmployeePosition(tx: Tx, user: User, positionId: num
 
 type Database = Tx | PrismaClient;
 
+/**
+ * Возвращает коды активных системных ролей пользователя; дополнительно учитывает правило, по которому MANAGER получает полномочия COORDINATOR.
+ */
 async function roleCodes(tx: Database, userId: number) {
   const grants = await tx.userSystemRole.findMany({
     where: { userId, revokedAt: null, systemRole: { isActive: true } },
@@ -267,14 +294,23 @@ async function roleCodes(tx: Database, userId: number) {
   return codes;
 }
 
+/**
+ * Проверяет, назначена ли пользователю указанная системная роль.
+ */
 async function hasSystemRole(tx: Tx, userId: number, code: string) {
   return (await roleCodes(tx, userId)).includes(code);
 }
 
+/**
+ * Проверяет наличие у пользователя роли ADMIN.
+ */
 function isAdministrator(actor: User, roles: string[]) {
   return roles.includes('ADMIN');
 }
 
+/**
+ * Определяет БПО, к которому пользователь привязан через своё текущее кадровое назначение; если назначения нет, возвращает null.
+ */
 async function actorBase(tx: Database, actor: User) {
   const employee = await tx.employee.findUnique({ where: { userId: actor.id } });
   if (!employee) return null;
@@ -282,12 +318,18 @@ async function actorBase(tx: Database, actor: User) {
   return assignment?.baseId ?? null;
 }
 
+/**
+ * Проверяет доступ пользователя к указанному БПО: администратор имеет общий доступ, менеджер — только к своей базе; иначе выбрасывает ошибку доступа.
+ */
 async function assertBaseAccess(tx: Database, actor: User, baseId: number, actorRoles?: string[]) {
   const roles = actorRoles ?? (await roleCodes(tx, actor.id));
   if (isAdministrator(actor, roles)) return;
   if (!roles.includes('MANAGER') || (await actorBase(tx, actor)) !== baseId) throw forbidden();
 }
 
+/**
+ * Определяет, может ли пользователь просматривать карточку сотрудника: администратор, сам сотрудник, менеджер своей базы или координатор своего подчинённого.
+ */
 export async function canViewEmployee(actor: User, employee: { id: number; assignments?: { baseId: number | null; supervisorEmployeeId: number | null; activeEmployeeId: number | null }[] }) {
   const roles = await roleCodes(prisma, actor.id);
   if (isAdministrator(actor, roles)) return true;
@@ -366,6 +408,9 @@ export async function setEmployeeManager(actor: User, employeeId: number, manage
   });
 }
 
+/**
+ * Возвращает список БПО в пределах прав пользователя: администратору — все, менеджеру — свою базу.
+ */
 export async function listBases(actor: User) {
   const roles = await roleCodes(prisma, actor.id);
   const where =
@@ -373,6 +418,9 @@ export async function listBases(actor: User) {
   return prisma.base.findMany({ where, orderBy: { name: 'asc' } });
 }
 
+/**
+ * Возвращает список сотрудников, доступных по роли и организационной области пользователя, вместе с основными кадровыми и организационными данными.
+ */
 export async function listEmployees(actor: User) {
   const roles = await roleCodes(prisma, actor.id);
   const employee = await prisma.employee.findUnique({ where: { userId: actor.id } });
@@ -417,6 +465,9 @@ export async function listEmployees(actor: User) {
   });
 }
 
+/**
+ * Возвращает месторождения, доступные пользователю, с данными БПО, количеством кустов/скважин и текущими назначениями координаторов.
+ */
 export async function listMines(actor: User, baseId?: number) {
   const roles = await roleCodes(prisma, actor.id);
   if (isAdministrator(actor, roles)) {
@@ -445,6 +496,9 @@ export async function listMines(actor: User, baseId?: number) {
   throw forbidden();
 }
 
+/**
+ * Загружает месторождение и проверяет его активность и право пользователя на просмотр; возвращает найденное месторождение либо выбрасывает ошибку.
+ */
 async function assertMineReadable(actor: User, mineId: number) {
   const mine = await prisma.mine.findUnique({ where: { id: mineId }, include: { base: true } });
   if (!mine?.isActive) throw notFound('Месторождение не найдено или архивировано');
@@ -463,6 +517,9 @@ async function assertMineReadable(actor: User, mineId: number) {
   return mine;
 }
 
+/**
+ * Возвращает скважины выбранного месторождения с действующими договорными основаниями; предварительно проверяет доступ к месторождению.
+ */
 export async function listWells(actor: User, mineId: number) {
   await assertMineReadable(actor, mineId);
   return prisma.well.findMany({
@@ -472,6 +529,9 @@ export async function listWells(actor: User, mineId: number) {
   });
 }
 
+/**
+ * Возвращает работы заказчика, связанные со скважиной, предварительно проверяя активность скважины, месторождения, БПО и доступ пользователя.
+ */
 export async function listCustomerSiteWorksForWell(actor: User, wellId: number) {
   const well = await prisma.well.findUnique({
     where: { id: wellId },
@@ -507,6 +567,9 @@ export async function listWorkspaceContracts(actor: User, includeArchived = fals
   });
 }
 
+/**
+ * Возвращает договоры указанного БПО с заказчиком, статусом и допсоглашениями; проверяет доступ к БПО и по умолчанию исключает архивные записи.
+ */
 export async function listContracts(actor: User, baseId: number, includeArchived = false) {
   await assertBaseAccess(prisma, actor, baseId);
   return prisma.contract.findMany({
@@ -538,6 +601,9 @@ export async function archiveContract(actor: User, contractId: number) {
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Возвращает заказчиков, связанных с доступными пользователю БПО, договорами или объектами заказчика.
+ */
 export async function listCustomers(actor: User) {
   const roles = await roleCodes(prisma, actor.id);
   const baseIds = await customerScopeBaseIds(prisma, actor, roles);
@@ -559,6 +625,9 @@ export async function listCustomers(actor: User) {
   });
 }
 
+/**
+ * Формирует справочник заказчиков с учётом области доступа и необязательного поискового запроса.
+ */
 export async function listCustomerDirectory(actor: User, search?: string) {
   const roles = await roleCodes(prisma, actor.id);
   const baseIds = await customerScopeBaseIds(prisma, actor, roles);
@@ -609,6 +678,9 @@ export async function listCustomerDirectory(actor: User, search?: string) {
   }));
 }
 
+/**
+ * Возвращает подробную карточку заказчика: представителей, договоры, объекты и закреплённых координаторов; ограничивает данные областью доступа пользователя.
+ */
 export async function getCustomerDetails(actor: User, customerId: number) {
   const roles = await roleCodes(prisma, actor.id);
   const baseIds = await customerScopeBaseIds(prisma, actor, roles);
@@ -646,10 +718,16 @@ export async function getCustomerDetails(actor: User, customerId: number) {
   return customer;
 }
 
+/**
+ * Возвращает полный список заказчиков для административного интерфейса с сортировкой по активности и названию.
+ */
 export async function listAdminCustomers() {
   return prisma.customer.findMany({ orderBy: [{ isActive: 'desc' }, { name: 'asc' }] });
 }
 
+/**
+ * Изменяет данные заказчика. Проверяет роль и доступ к заказчику, выполняет обновление в транзакции и записывает изменения в аудит.
+ */
 export async function updateCustomer(actor: User, customerId: number, input: CustomerUpdateInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -677,6 +755,9 @@ export async function updateCustomer(actor: User, customerId: number, input: Cus
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Создаёт или обновляет представителя заказчика по ключу уникальности контактных данных; проверяет полномочия и фиксирует операцию в аудите.
+ */
 export async function createCustomerRepresentative(actor: User, customerId: number, input: CustomerRepresentativeInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -724,6 +805,9 @@ export async function createCustomerRepresentative(actor: User, customerId: numb
   }
 }
 
+/**
+ * Изменяет контактные и справочные данные представителя конкретного заказчика; проверяет принадлежность записи и права пользователя.
+ */
 export async function updateCustomerRepresentative(actor: User, customerId: number, representativeId: number, input: CustomerRepresentativeInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -758,6 +842,9 @@ export async function updateCustomerRepresentative(actor: User, customerId: numb
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Создаёт объект заказчика и связывает его с БПО и, при наличии, договором. Проверяет соответствие договора базе и записывает событие аудита.
+ */
 export async function createCustomerObject(actor: User, customerId: number, input: CustomerObjectInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -800,6 +887,9 @@ export async function createCustomerObject(actor: User, customerId: number, inpu
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Обновляет объект заказчика, его договорную привязку, статус и комментарии; проверяет доступ к БПО и корректность договора.
+ */
 export async function updateCustomerObject(actor: User, customerId: number, objectId: number, input: CustomerObjectInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -843,6 +933,9 @@ export async function updateCustomerObject(actor: User, customerId: number, obje
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Назначает координатора на объект заказчика с ведением истории периодов. Проверяет активность объекта, роль координатора, его БПО и дату назначения.
+ */
 export async function assignCustomerObjectCoordinator(actor: User, objectId: number, input: CustomerObjectCoordinatorAssignmentInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -911,16 +1004,25 @@ export async function assignCustomerObjectCoordinator(actor: User, objectId: num
   }
 }
 
+/**
+ * Возвращает активные типы работ пользователям с разрешёнными ролями ADMIN, MANAGER или COORDINATOR.
+ */
 export async function listWorkTypes(actor: User) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER') && !roles.includes('COORDINATOR')) throw forbidden();
   return prisma.workType.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
 }
 
+/**
+ * Возвращает полный справочник типов работ для административного управления, включая неактивные записи.
+ */
 export async function listAdminWorkTypes() {
   return prisma.workType.findMany({ orderBy: [{ isActive: 'desc' }, { name: 'asc' }] });
 }
 
+/**
+ * Изменяет параметры типа работ. Доступно только администратору; изменение сохраняется транзакционно и попадает в аудит.
+ */
 export async function updateWorkType(actor: User, workTypeId: number, input: WorkTypeUpdateInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles)) throw forbidden();
@@ -933,6 +1035,9 @@ export async function updateWorkType(actor: User, workTypeId: number, input: Wor
   });
 }
 
+/**
+ * Создаёт БПО. Операция доступна только администратору и фиксируется в журнале аудита.
+ */
 export async function createBase(actor: User, input: BaseInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles)) throw forbidden();
@@ -945,6 +1050,9 @@ export async function createBase(actor: User, input: BaseInput) {
   });
 }
 
+/**
+ * Изменяет данные БПО. Перед архивированием проверяет отсутствие действующих назначений сотрудников, активных месторождений и рабочих договоров.
+ */
 export async function updateBase(actor: User, baseId: number, input: BaseUpdateInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles)) throw forbidden();
@@ -971,6 +1079,9 @@ export async function updateBase(actor: User, baseId: number, input: BaseUpdateI
   });
 }
 
+/**
+ * Создаёт месторождение в указанном активном БПО после проверки доступа пользователя; записывает событие аудита.
+ */
 export async function createMine(actor: User, baseId: number, input: MineInput) {
   return prisma.$transaction(async (tx) => {
     await assertBaseAccess(tx, actor, baseId);
@@ -984,6 +1095,9 @@ export async function createMine(actor: User, baseId: number, input: MineInput) 
   });
 }
 
+/**
+ * Создаёт скважину в месторождении. При переданном номере куста находит или создаёт соответствующий куст и связывает со скважиной.
+ */
 export async function createWell(actor: User, mineId: number, input: WellInput) {
   return prisma.$transaction(async (tx) => {
     const mine = await tx.mine.findUnique({ where: { id: mineId } });
@@ -1005,6 +1119,9 @@ export async function createWell(actor: User, mineId: number, input: WellInput) 
   });
 }
 
+/**
+ * Возвращает кусты выбранного месторождения после проверки доступа к нему.
+ */
 export async function listPads(actor: User, mineId: number) {
   await assertMineReadable(actor, mineId);
   return prisma.wellPad.findMany({
@@ -1014,6 +1131,9 @@ export async function listPads(actor: User, mineId: number) {
   });
 }
 
+/**
+ * Создаёт куст в указанном месторождении; проверяет доступ и отсутствие недопустимой привязки.
+ */
 export async function createPad(actor: User, mineId: number, input: PadInput) {
   return prisma.$transaction(async (tx) => {
     const mine = await tx.mine.findUnique({ where: { id: mineId } });
@@ -1028,6 +1148,9 @@ export async function createPad(actor: User, mineId: number, input: PadInput) {
   });
 }
 
+/**
+ * Изменяет данные куста в пределах указанного месторождения; проверяет существование записи и права доступа.
+ */
 export async function updatePad(actor: User, mineId: number, padId: number, input: PadUpdateInput) {
   return prisma.$transaction(async (tx) => {
     const pad = await tx.wellPad.findUnique({ where: { id: padId } });
@@ -1061,6 +1184,9 @@ export async function updatePad(actor: User, mineId: number, padId: number, inpu
   });
 }
 
+/**
+ * Обновляет профильные данные сотрудника после проверки прав на управление его карточкой; фиксирует изменения.
+ */
 export async function updateEmployeeProfile(actor: User, employeeId: number, input: EmployeeProfileInput) {
   return prisma.$transaction(async (tx) => {
     const employee = await tx.employee.findUnique({
@@ -1090,6 +1216,9 @@ export async function updateEmployeeProfile(actor: User, employeeId: number, inp
   });
 }
 
+/**
+ * Изменяет набор системных ролей учётной записи с проверкой полномочий и допустимых назначений; сохраняет изменения ролей.
+ */
 export async function setAccountRoles(actor: User, userId: number, input: AccountRolesInput) {
   const roles = [...new Set(input.roles)];
   if (roles.filter((role) => EXCLUSIVE_ORG_ROLES.includes(role as (typeof EXCLUSIVE_ORG_ROLES)[number])).length > 1) throw badRequest('One employee can have only one organizational management role');
@@ -1132,6 +1261,9 @@ export async function setAccountRoles(actor: User, userId: number, input: Accoun
 
 type StatusCategory = StatusCatalogInput['category'];
 
+/**
+ * Возвращает элементы справочника статусов для указанной категории.
+ */
 export async function listStatuses(category: StatusCategory) {
   switch (category) {
     case 'assignment':
@@ -1145,6 +1277,9 @@ export async function listStatuses(category: StatusCategory) {
   }
 }
 
+/**
+ * Создаёт новый статус в выбранном справочнике. Проверяет права администратора и корректность категории/параметров.
+ */
 export async function createStatus(actor: User, input: StatusCatalogInput) {
   const common = { code: input.code, name: input.name, sortOrder: input.sortOrder ?? 0 };
   return prisma.$transaction(async (tx) => {
@@ -1201,6 +1336,9 @@ export async function createStatus(actor: User, input: StatusCatalogInput) {
   });
 }
 
+/**
+ * Изменяет статус в выбранной категории справочника, проверяя существование записи и административные полномочия.
+ */
 export async function updateStatus(actor: User, category: StatusCategory, id: number, input: StatusCatalogUpdateInput) {
   const data = {
     ...(input.name !== undefined && { name: input.name }),
@@ -1262,10 +1400,16 @@ export async function updateStatus(actor: User, category: StatusCategory, id: nu
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Находит текущее действующее кадровое назначение сотрудника по уникальному признаку activeEmployeeId.
+ */
 async function currentAssignment(tx: Database, employeeId: number) {
   return tx.employeeAssignment.findUnique({ where: { activeEmployeeId: employeeId } });
 }
 
+/**
+ * Создаёт уведомления для указанных пользователей о выполненном организационном действии; используется внутренними операциями сервиса.
+ */
 async function notifyUsers(
   tx: Tx,
   userIds: number[],
@@ -1286,6 +1430,9 @@ async function notifyUsers(
   }
 }
 
+/**
+ * Возвращает дату, предшествующую указанной; используется для закрытия предыдущего периода назначения.
+ */
 const previousDay = (value: string) => {
   const date = dateOnly(value);
   date.setUTCDate(date.getUTCDate() - 1);
@@ -1300,6 +1447,9 @@ const EXPECTED_SUPERVISOR: Record<string, string> = {
   SHOP_EMPLOYEE: 'SHOP_FOREMAN',
 };
 
+/**
+ * Выполняет кадровое назначение или перевод сотрудника внутри уже открытой транзакции: проверяет роли, БПО, должность, руководителя и даты, закрывает прежний период и создаёт новый.
+ */
 export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeId: number, input: AssignmentInput) {
       const employee = await tx.employee.findUnique({
         where: { id: employeeId },
@@ -1321,11 +1471,11 @@ export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeI
       const effectiveBaseId = administrator && input.baseId !== undefined ? input.baseId : existing?.baseId ?? input.baseId ?? null;
       const effectivePositionId = input.positionId === undefined ? existing?.positionId ?? null : input.positionId;
       const position = effectivePositionId === null ? null : await tx.position.findUnique({ where: { id: effectivePositionId }, include: { systemRole: true } });
-      if (!position || !position.systemRole.isActive) throw badRequest('???????? ????????? ? ???????? ????????? ?????');
+      if (!position || !position.systemRole.isActive) throw badRequest('Нет должности или сотрудник заблокирован!');
       const expectedRole = position.systemRole.code as (typeof SYSTEM_ROLE_CODES)[number];
       const shopRoles = ['SENIOR_MECHANIC', 'MECHANIC', 'SHOP_FOREMAN', 'SHOP_EMPLOYEE'];
       const fieldRoles = ['MANAGER', 'COORDINATOR', 'EMPLOYEE'];
-      if ((input.track === 'TRS' && !fieldRoles.includes(expectedRole)) || (input.track === 'R_AND_M' && !shopRoles.includes(expectedRole))) throw badRequest('???? ????????? ?? ????????????? ?????????? ?????????????');
+      if ((input.track === 'TRS' && !fieldRoles.includes(expectedRole)) || (input.track === 'R_AND_M' && !shopRoles.includes(expectedRole))) throw badRequest('Не верно указана роль или роль для типа сотрудника Полевой / Цеховый!');
       await syncPositionSystemRole(tx, employee.user.id, position.systemRoleId, actor.id);
       const isSeniorMechanic = expectedRole === 'SENIOR_MECHANIC';
       const isManager = expectedRole === 'MANAGER';
@@ -1540,6 +1690,9 @@ export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeI
       return { ...next, operationId };
 }
 
+/**
+ * Оборачивает кадровое назначение в транзакцию с уровнем изоляции Serializable; преобразует конфликты параллельного изменения в понятную ошибку.
+ */
 export async function assignEmployee(actor: User, employeeId: number, input: AssignmentInput) {
   try {
     return await prisma.$transaction((tx) => assignEmployeeInTransaction(tx, actor, employeeId, input), {
@@ -1553,6 +1706,9 @@ export async function assignEmployee(actor: User, employeeId: number, input: Ass
   }
 }
 
+/**
+ * Назначает координатора на месторождение с сохранением истории назначений. Проверяет доступ к БПО, роль и соответствие базы координатора.
+ */
 export async function assignMineCoordinator(actor: User, mineId: number, input: MineCoordinatorInput) {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -1641,6 +1797,9 @@ export async function assignMineCoordinator(actor: User, mineId: number, input: 
   }
 }
 
+/**
+ * Проверяет, разрешено ли пользователю выполнить работу по указанной скважине, типу работ, дате и договорному основанию; возвращает результат проверки и причину отказа.
+ */
 async function checkWorkAuthorization(db: Database, actor: User, input: WorkAuthorizationInput) {
   const performedAt = dateOnly(input.performedAt);
   const well = await db.well.findUnique({
@@ -1727,10 +1886,16 @@ async function checkWorkAuthorization(db: Database, actor: User, input: WorkAuth
   };
 }
 
+/**
+ * Публичная точка проверки допуска к выполнению работы; передаёт входные данные во внутреннюю проверку полномочий и договорных условий.
+ */
 export async function authorizeWork(actor: User, input: WorkAuthorizationInput) {
   return checkWorkAuthorization(prisma, actor, input);
 }
 
+/**
+ * Создаёт заказчика с проверкой роли и области БПО; сохраняет запись в транзакции и регистрирует действие.
+ */
 export async function createCustomer(actor: User, input: CustomerInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles) && !roles.includes('MANAGER')) throw forbidden();
@@ -1762,6 +1927,9 @@ export async function createCustomer(actor: User, input: CustomerInput) {
   });
 }
 
+/**
+ * Создаёт договор для заказчика и БПО. Проверяет доступ, активность связанных записей и корректность статуса, затем сохраняет договор.
+ */
 export async function createContract(actor: User, baseId: number, input: ContractInput) {
   return prisma.$transaction(async (tx) => {
     await assertBaseAccess(tx, actor, baseId);
@@ -1795,6 +1963,9 @@ export async function createContract(actor: User, baseId: number, input: Contrac
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Обновляет договор и его связи. Проверяет доступ, корректность заказчика/статуса и ограничения, связанные с уже назначенными скважинами и работами.
+ */
 export async function updateContract(actor: User, contractId: number, input: ContractUpdateInput) {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.contract.findUnique({ where: { id: contractId }, include: { customer: true, status: true } });
@@ -1884,8 +2055,14 @@ const CONTRACT_DOCUMENT_EXTENSIONS: Record<ContractDocumentMime, string> = {
   'image/webp': 'webp',
   'application/pdf': 'pdf',
 };
+/**
+ * Формирует абсолютный путь к файлу документа договора в настроенной директории загрузок.
+ */
 const contractDocumentPath = (file: string) => fileURLToPath(new URL(file, config.uploadsDir));
 
+/**
+ * Определяет MIME-тип документа по сигнатуре содержимого файла, а не только по расширению имени; неподдерживаемый формат возвращает null.
+ */
 function detectContractDocumentType(buffer: Buffer): ContractDocumentMime | null {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
   if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
@@ -1894,6 +2071,9 @@ function detectContractDocumentType(buffer: Buffer): ContractDocumentMime | null
   return null;
 }
 
+/**
+ * Очищает имя файла от управляющих символов и путей, ограничивает длину и проверяет, что имя не пустое.
+ */
 function contractDocumentName(name: string) {
   const cleaned = name.replace(/[\u0000-\u001f\u007f]/g, '').split(/[\\/]/).pop()?.trim() ?? '';
   const normalized = Array.from(cleaned).slice(0, 255).join('');
@@ -1901,6 +2081,9 @@ function contractDocumentName(name: string) {
   return normalized;
 }
 
+/**
+ * Возвращает список файлов договора после проверки существования договора и доступа пользователя к его БПО.
+ */
 export async function listContractDocuments(actor: User, contractId: number) {
   const contract = await prisma.contract.findUnique({ where: { id: contractId }, select: { baseId: true } });
   if (!contract) throw notFound('Договор не найден');
@@ -1912,6 +2095,9 @@ export async function listContractDocuments(actor: User, contractId: number) {
   });
 }
 
+/**
+ * Проверяет размер и фактический формат загружаемого файла, очищает имя и сохраняет документ, связанный с договором.
+ */
 export async function uploadContractDocument(actor: User, contractId: number, originalName: string, body: unknown) {
   if (!Buffer.isBuffer(body) || body.length === 0) throw badRequest('Файл не передан');
   if (body.length > PHOTO_MAX_BYTES) throw badRequest('Размер файла не должен превышать 5 МБ');
@@ -1947,6 +2133,9 @@ export async function uploadContractDocument(actor: User, contractId: number, or
   }
 }
 
+/**
+ * Находит документ внутри указанного договора, проверяет доступ к БПО и возвращает данные документа.
+ */
 export async function getContractDocument(actor: User, contractId: number, documentId: number) {
   const document = await prisma.contractDocument.findFirst({
     where: { id: documentId, contractId },
@@ -1957,6 +2146,9 @@ export async function getContractDocument(actor: User, contractId: number, docum
   return { path: contractDocumentPath(document.storedFile), mime: document.mime, name: document.name };
 }
 
+/**
+ * Удаляет документ договора после проверки его принадлежности договору и прав пользователя; удаление выполняется безопасно через транзакцию.
+ */
 export async function deleteContractDocument(actor: User, contractId: number, documentId: number) {
   const document = await prisma.$transaction(async (tx) => {
     const existing = await tx.contractDocument.findFirst({
@@ -1978,6 +2170,9 @@ export async function deleteContractDocument(actor: User, contractId: number, do
   await rm(contractDocumentPath(document.storedFile), { force: true });
 }
 
+/**
+ * Создаёт дополнительное соглашение к договору после проверки доступа, существования договора и корректности статуса и дат.
+ */
 export async function createAddendum(actor: User, contractId: number, input: AddendumInput) {
   return prisma.$transaction(async (tx) => {
     const contract = await tx.contract.findUnique({ where: { id: contractId } });
@@ -2002,6 +2197,9 @@ export async function createAddendum(actor: User, contractId: number, input: Add
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Добавляет новый тип работ в справочник. Операция доступна администратору и записывается в аудит.
+ */
 export async function createWorkType(actor: User, input: WorkTypeInput) {
   const roles = await roleCodes(prisma, actor.id);
   if (!isAdministrator(actor, roles)) throw forbidden();
@@ -2018,6 +2216,9 @@ export async function createWorkType(actor: User, input: WorkTypeInput) {
   });
 }
 
+/**
+ * Назначает или обновляет разрешение на выполнение конкретного типа работ в рамках договора либо дополнительного соглашения.
+ */
 export async function setContractPermission(
   actor: User,
   contractId: number,
@@ -2075,6 +2276,9 @@ export async function setContractPermission(
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
+/**
+ * Назначает скважине договорное основание на указанный период внутри транзакции. Проверяет доступ, пересечения периодов и соответствие договора/допсоглашения месторождению.
+ */
 async function assignWellBasisInTransaction(tx: Tx, actor: User, wellId: number, input: WellContractBasisInput) {
   const well = await tx.well.findUnique({ where: { id: wellId }, include: { mine: true } });
   if (!well?.isActive || !well.mine.isActive) throw notFound('Скважина или месторождение не найдены');
@@ -2121,6 +2325,9 @@ async function assignWellBasisInTransaction(tx: Tx, actor: User, wellId: number,
   return basis;
 }
 
+/**
+ * Назначает одно договорное основание скважине в Serializable-транзакции; обрабатывает конфликты параллельного изменения.
+ */
 export async function assignWellBasis(actor: User, wellId: number, input: WellContractBasisInput) {
   try {
     return await prisma.$transaction((tx) => assignWellBasisInTransaction(tx, actor, wellId, input), {
@@ -2134,6 +2341,9 @@ export async function assignWellBasis(actor: User, wellId: number, input: WellCo
   }
 }
 
+/**
+ * Массово назначает одинаковое договорное основание выбранным скважинам в одной Serializable-транзакции.
+ */
 export async function assignWellBases(actor: User, input: BulkWellContractBasisInput) {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -2151,6 +2361,9 @@ export async function assignWellBases(actor: User, input: BulkWellContractBasisI
   }
 }
 
+/**
+ * Регистрирует факт выполнения работы. Повторно проверяет допуск, сверяет скважину, заказчика, договор, статус и ответственных, затем сохраняет запись и связанные данные.
+ */
 export async function recordWork(actor: User, input: WorkExecutionInput) {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -2198,6 +2411,9 @@ export async function recordWork(actor: User, input: WorkExecutionInput) {
   }
 }
 
+/**
+ * Возвращает карточку сотрудника по ID его учётной записи с профилем, текущим назначением и связанными организационными данными.
+ */
 export async function getEmployee(actor: User, userId: number) {
   const employee = await prisma.employee.findUnique({
     where: { userId },
@@ -2223,6 +2439,9 @@ export async function getEmployee(actor: User, userId: number) {
   return employee;
 }
 
+/**
+ * Возвращает историю организационных изменений сотрудника и его кадровых назначений после проверки существования карточки и доступа.
+ */
 export async function employeeHistory(actor: User, employeeId: number) {
   const employee = await prisma.employee.findUnique({
     where: { id: employeeId },
@@ -2238,10 +2457,16 @@ export async function employeeHistory(actor: User, employeeId: number) {
   return changes;
 }
 
+/**
+ * Возвращает справочник системных ролей, отсортированный по коду.
+ */
 export async function listRoles() {
   return prisma.systemRole.findMany({ orderBy: { code: 'asc' } });
 }
 
+/**
+ * Возвращает активные должности вместе с привязанными системными ролями, отсортированные по порядку отображения.
+ */
 export async function listPositions() {
   const items = await prisma.position.findMany({
     where: { isArchived: false },
