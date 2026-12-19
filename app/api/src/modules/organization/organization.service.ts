@@ -1,14 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Prisma, type PrismaClient, type User } from '@prisma/client';
+import { Prisma,type User } from '@prisma/client';
 import { PHOTO_MAX_BYTES, PHOTO_TYPES, todayInTimezone, SYSTEM_ROLE_DIRECTORY, SYSTEM_ROLE_CODES } from '@app/shared';
-import type { Tx } from '../../core/db.js';
-import { prisma } from '../../core/db.js';
+import { prisma, type Tx } from '../../core/db.js';
 import { config } from '../../core/config.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { audit, diffOf } from '../../core/audit.js';
 import { syncPositionSystemRole } from './positionRoles.js';
+import {actorBase} from './shared/access/base-access.js';
+import {roleCodes,isAdministrator} from './shared/access/roles.js';
+import { canViewEmployee,assertManageableEmployee} from './employees/employees.access.js';
+import {assignEmployeeInTransaction, currentAssignment} from './employees/assignments/assignments.service.js'
+import {type Database} from "./shared/types.js"
 import type {
   AccountRolesInput,
   AddendumInput,
@@ -38,85 +42,11 @@ import type {
   WorkTypeInput,
   WorkTypeUpdateInput,
 } from './schemas.js';
+import { ASSIGNMENT_STATUSES, EXCLUSIVE_ORG_ROLES, EXPECTED_SUPERVISOR, INITIAL_BASES, INITIAL_POSITIONS, INITIAL_WORK_TYPES, WORKFLOW_STATUSES } from './shared/constants.js';
+import { dateOnly, previousDay,today } from './shared/dates/date-utils.js';
+import { notifyUsers } from './shared/notifications/notifications.service.js';
+import { ensureEmployeeAndLegacyRole } from './employees/employees.service.js';
 
-const EXCLUSIVE_ORG_ROLES = [
-  'MANAGER',
-  'COORDINATOR',
-  'SENIOR_MECHANIC',
-  'MECHANIC',
-  'SHOP_FOREMAN',
-  'SHOP_EMPLOYEE',
-] as const;
-
-const INITIAL_BASES = [
-  { name: 'Нижневартовск', code: 'NZV_BPO' },
-  { name: 'Астрахань', code: 'ASTR_BPO' },
-  { name: 'Усинск', code: 'USI_BPO' },
-  { name: 'Новый Уренгой', code: 'NUR_BPO' },
-  { name: 'Южно-Сахалинск', code: 'YSH_BPO' },
-] as const;
-
-/** Должности рабочей области TRS/R&M. Имена совпадают с демо-сидом; системная роль задаёт права доступа. */
-const INITIAL_POSITIONS = [
-  ['Менеджер БПО', 'MANAGER'],
-  ['Координатор проекта', 'COORDINATOR'],
-  ['Техник по бурению, категория 1', 'EMPLOYEE'],
-  ['Техник по бурению, категория 2', 'EMPLOYEE'],
-  ['Техник по бурению, категория 3', 'EMPLOYEE'],
-  ['Инженер по бурению, категория 1', 'EMPLOYEE'],
-  ['Инженер по бурению, категория 2', 'EMPLOYEE'],
-  ['Инженер по бурению, категория 3', 'EMPLOYEE'],
-  ['Инженер по бурению, без категории', 'EMPLOYEE'],
-  ['Руководитель группы', 'EMPLOYEE'],
-  ['Старший инженер по бурению', 'EMPLOYEE'],
-  ['Старший механик', 'SENIOR_MECHANIC'],
-  ['Механик', 'MECHANIC'],
-  ['Мастер цеха', 'SHOP_FOREMAN'],
-  ['Слесарь, категория 1', 'SHOP_EMPLOYEE'],
-  ['Слесарь, категория 2', 'SHOP_EMPLOYEE'],
-  ['Слесарь, категория 3', 'SHOP_EMPLOYEE'],
-] as const;
-
-const INITIAL_WORK_TYPES = [
-  { code: 'CASING_RUN', name: 'Спуск ОК' },
-  { code: 'LINER_RUN', name: 'Спуск хвостовика' },
-  { code: 'COMPLETION', name: 'Заканчивание' },
-] as const;
-
-const ASSIGNMENT_STATUSES = [
-  ['ACTIVE', 'Действующее', 1],
-  ['CLOSED', 'Закрыто', 2],
-  ['TRANSFERRED', 'Переведено', 3],
-] as const;
-
-const WORKFLOW_STATUSES = {
-  contract: [
-    ['DRAFT', 'Черновик', false, 1],
-    ['ACTIVE', 'Действует', true, 2],
-    ['CLOSED', 'Закрыт', false, 3],
-    ['ARCHIVED', 'В архиве', false, 4],
-  ],
-  addendum: [
-    ['DRAFT', 'Черновик', false, 1],
-    ['ACTIVE', 'Действует', true, 2],
-    ['CLOSED', 'Закрыто', false, 3],
-  ],
-  work: [
-    ['PLANNED', 'Запланирована', 1],
-    ['IN_PROGRESS', 'Выполняется', 2],
-    ['COMPLETED', 'Завершена', 3],
-    ['CANCELLED', 'Отменена', 4],
-  ],
-} as const;
-
-/**
- * Возвращает текущую календарную дату в часовом поясе Europe/Moscow.
- */
-const today = () => todayInTimezone('Europe/Moscow');
-/**
- * Преобразует строку даты YYYY-MM-DD в объект Date без привязки времени к локальному часовому поясу.
- */
-const dateOnly = (value: string) => new Date(`${value}T00:00:00.000Z`);
 /**
  * Нормализует текст для сравнения: заменяет null/undefined пустой строкой, удаляет пробелы по краям и приводит к нижнему регистру.
  */
@@ -187,136 +117,12 @@ export async function initializeOrganizationCatalog() {
 }
 
 /**
- * Гарантирует наличие карточки Employee и действующего начального назначения для пользователя; синхронизирует системную роль с должностью.
- */
-export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: number) {
-  const employee =
-    (await tx.employee.findUnique({ where: { userId: user.id } })) ??
-    (await tx.employee.create({ data: { userId: user.id } }));
-
-  const activeAssignment = await tx.employeeAssignment.findUnique({ where: { activeEmployeeId: employee.id } });
-  if (!activeAssignment) {
-    const activeStatus = await tx.assignmentStatus.findUnique({ where: { code: 'ACTIVE' } });
-    if (!activeStatus?.isActive) throw conflict('Не настроен активный статус назначения');
-    await tx.employeeAssignment.create({
-      data: {
-        employeeId: employee.id,
-        positionId: user.positionId,
-        statusId: activeStatus.id,
-        track: 'UNASSIGNED',
-        startsAt: dateOnly(today()),
-        activeEmployeeId: employee.id,
-        operationId: randomUUID(),
-        createdById: actorId ?? null,
-        reason: 'Создано вместе с учётной записью; оргструктура требует назначения',
-      },
-    });
-  }
-
-  if (user.positionId !== null) {
-    const position = await tx.position.findUnique({ where: { id: user.positionId }, include: { systemRole: { select: { code: true } } } });
-    if (!position) throw badRequest('Должность пользователя не найдена');
-    if (position.systemRole.code === 'ADMIN') {
-      const current = await tx.userSystemRole.findFirst({ where: { userId: user.id, systemRoleId: position.systemRoleId, revokedAt: null } });
-      if (!current) await tx.userSystemRole.create({ data: { userId: user.id, systemRoleId: position.systemRoleId, currentUserRoleKey: `${user.id}:${position.systemRoleId}`, assignedById: actorId ?? null } });
-    } else {
-      await syncPositionSystemRole(tx, user.id, position.systemRoleId, actorId ?? user.id);
-    }
-  }
-  return employee;
-}
-
-/**
- * Обновляет должность сотрудника и связанную системную роль. Если назначение уже действовало ранее, закрывает его и создаёт новую историческую запись; изменение вносит в журнал.
- */
-export async function updateEmployeePosition(tx: Tx, user: User, positionId: number | null, actorId: number) {
-  const employee = await ensureEmployeeAndLegacyRole(tx, user, actorId);
-  const existing = await currentAssignment(tx, employee.id);
-  if (!existing) throw conflict('У сотрудника нет действующего назначения');
-  const nextPosition = positionId === null ? null : await tx.position.findUnique({ where: { id: positionId }, include: { systemRole: true } });
-  if (!nextPosition?.systemRole.isActive) throw badRequest('Должность должна быть связана с активной системной ролью');
-  await syncPositionSystemRole(tx, user.id, nextPosition.systemRoleId, actorId);
-  if (existing.positionId === positionId) return;
-
-  const operationId = randomUUID();
-  if (existing.startsAt.toISOString().slice(0, 10) === today()) {
-    await tx.employeeAssignment.update({ where: { id: existing.id }, data: { positionId } });
-  } else {
-    const closedStatus = await tx.assignmentStatus.findUnique({ where: { code: 'CLOSED' } });
-    const activeStatus = await tx.assignmentStatus.findUnique({ where: { code: 'ACTIVE' } });
-    if (!closedStatus || !activeStatus?.isActive) throw conflict('Не настроены статусы назначения');
-    await tx.employeeAssignment.update({
-      where: { id: existing.id },
-      data: { endsAt: previousDay(today()), activeEmployeeId: null, statusId: closedStatus.id },
-    });
-    await tx.employeeAssignment.create({
-      data: {
-        employeeId: employee.id,
-        positionId,
-        baseId: existing.baseId,
-        supervisorEmployeeId: existing.supervisorEmployeeId,
-        statusId: activeStatus.id,
-        track: existing.track,
-        startsAt: dateOnly(today()),
-        managerId: existing.managerId,
-        activeEmployeeId: employee.id,
-        reason: 'Изменение должности через совместимый API пользователей',
-        operationId,
-        createdById: actorId,
-      },
-    });
-  }
-  await tx.organizationChange.create({
-    data: {
-      employeeId: employee.id,
-      actorId,
-      action: 'employee.position.update',
-      previous: { positionId: existing.positionId },
-      next: { positionId },
-      reason: 'Изменение должности через совместимый API пользователей',
-      operationId,
-    },
-  });
-}
-
-type Database = Tx | PrismaClient;
-
-/**
- * Возвращает коды активных системных ролей пользователя; дополнительно учитывает правило, по которому MANAGER получает полномочия COORDINATOR.
- */
-async function roleCodes(tx: Database, userId: number) {
-  const grants = await tx.userSystemRole.findMany({
-    where: { userId, revokedAt: null, systemRole: { isActive: true } },
-    select: { systemRole: { select: { code: true } } },
-  });
-  const codes = grants.map((grant) => grant.systemRole.code);
-  if (codes.includes('MANAGER') && !codes.includes('COORDINATOR')) codes.push('COORDINATOR');
-  return codes;
-}
-
-/**
  * Проверяет, назначена ли пользователю указанная системная роль.
  */
 async function hasSystemRole(tx: Tx, userId: number, code: string) {
   return (await roleCodes(tx, userId)).includes(code);
 }
 
-/**
- * Проверяет наличие у пользователя роли ADMIN.
- */
-function isAdministrator(actor: User, roles: string[]) {
-  return roles.includes('ADMIN');
-}
-
-/**
- * Определяет БПО, к которому пользователь привязан через своё текущее кадровое назначение; если назначения нет, возвращает null.
- */
-async function actorBase(tx: Database, actor: User) {
-  const employee = await tx.employee.findUnique({ where: { userId: actor.id } });
-  if (!employee) return null;
-  const assignment = await tx.employeeAssignment.findUnique({ where: { activeEmployeeId: employee.id } });
-  return assignment?.baseId ?? null;
-}
 
 /**
  * Проверяет доступ пользователя к указанному БПО: администратор имеет общий доступ, менеджер — только к своей базе; иначе выбрасывает ошибку доступа.
@@ -327,44 +133,6 @@ async function assertBaseAccess(tx: Database, actor: User, baseId: number, actor
   if (!roles.includes('MANAGER') || (await actorBase(tx, actor)) !== baseId) throw forbidden();
 }
 
-/**
- * Определяет, может ли пользователь просматривать карточку сотрудника: администратор, сам сотрудник, менеджер своей базы или координатор своего подчинённого.
- */
-export async function canViewEmployee(actor: User, employee: { id: number; assignments?: { baseId: number | null; supervisorEmployeeId: number | null; activeEmployeeId: number | null }[] }) {
-  const roles = await roleCodes(prisma, actor.id);
-  if (isAdministrator(actor, roles)) return true;
-  const actorEmployee = await prisma.employee.findUnique({ where: { userId: actor.id }, select: { id: true } });
-  if (actorEmployee?.id === employee.id) return true;
-  const active = employee.assignments?.find((assignment) => assignment.activeEmployeeId !== null);
-  const scope = await actorBase(prisma, actor);
-  if (roles.includes('MANAGER') && scope !== null && active?.baseId === scope) return true;
-  if (roles.includes('COORDINATOR')) {
-    if (actorEmployee && active?.supervisorEmployeeId === actorEmployee.id) return true;
-  }
-  return false;
-}
-
-/** Проверяет, что actor вправе просматривать/редактировать карточку сотрудника employeeId, и возвращает employee с userId. */
-export async function assertManageableEmployee(actor: User, employeeId: number) {
-  const employee = await prisma.employee.findUnique({
-    where: { id: employeeId },
-    include: {
-      user: { select: { isDeleted: true } },
-      assignments: { where: { activeEmployeeId: { not: null } }, select: { baseId: true, supervisorEmployeeId: true, activeEmployeeId: true } },
-    },
-  });
-  if (!employee || employee.user.isDeleted) throw notFound('Сотрудник не найден');
-  if (!(await canViewEmployee(actor, employee))) throw forbidden();
-  return employee;
-}
-
-/** Проверяет, что actor вправе создавать персонал на указанной базе (ADMIN — везде, MANAGER — только своя база). */
-export async function assertEmployeeBaseAssignable(actor: User, baseId: number | null | undefined) {
-  const roles = await roleCodes(prisma, actor.id);
-  if (isAdministrator(actor, roles)) return;
-  if (!roles.includes('MANAGER')) throw forbidden();
-  if (!baseId || (await actorBase(prisma, actor)) !== baseId) throw forbidden();
-}
 
 /** Записывает ответственного менеджера в действующее назначение, не создавая перевод. */
 export async function setEmployeeManager(actor: User, employeeId: number, managerId: number) {
@@ -416,53 +184,6 @@ export async function listBases(actor: User) {
   const where =
     isAdministrator(actor, roles) ? {} : roles.includes('MANAGER') ? { id: (await actorBase(prisma, actor)) ?? -1 } : { id: -1 };
   return prisma.base.findMany({ where, orderBy: { name: 'asc' } });
-}
-
-/**
- * Возвращает список сотрудников, доступных по роли и организационной области пользователя, вместе с основными кадровыми и организационными данными.
- */
-export async function listEmployees(actor: User) {
-  const roles = await roleCodes(prisma, actor.id);
-  const employee = await prisma.employee.findUnique({ where: { userId: actor.id } });
-  const current = employee ? await currentAssignment(prisma, employee.id) : null;
-  let where: Prisma.EmployeeWhereInput = {};
-  if (isAdministrator(actor, roles)) {
-    where = { user: { isDeleted: false } };
-  } else if (roles.includes('MANAGER') && current?.baseId) {
-    where = { user: { isDeleted: false }, assignments: { some: { activeEmployeeId: { not: null }, baseId: current.baseId } } };
-  } else if (roles.includes('COORDINATOR') && employee) {
-    where = { user: { isDeleted: false }, assignments: { some: { activeEmployeeId: { not: null }, supervisorEmployeeId: employee.id } } };
-  } else if (roles.includes('SENIOR_MECHANIC') && employee) {
-    where = { user: { isDeleted: false }, assignments: { some: { activeEmployeeId: { not: null }, track: 'R_AND_M', supervisorEmployeeId: employee.id } } };
-  } else {
-    throw forbidden();
-  }
-  return prisma.employee.findMany({
-    where,
-    include: {
-      user: {
-        select: {
-          id: true,
-          fullName: true,
-          login: true,
-          phone: true,
-          email: true,
-          isActive: true,
-          isDeleted: true,
-          systemRoles: { where: { revokedAt: null, systemRole: { isActive: true } }, include: { systemRole: true } },
-        },
-      },
-      assignments: {
-        where: { activeEmployeeId: { not: null } },
-        include: { position: true, base: true, status: true, supervisor: { include: { user: { select: { fullName: true } } } }, manager: { include: { user: { select: { fullName: true } } } } },
-      },
-      mineAssignments: {
-        where: { currentMineId: { not: null } },
-        include: { mine: { select: { id: true, name: true } } },
-      },
-    },
-    orderBy: { user: { fullName: 'asc' } },
-  });
 }
 
 /**
@@ -1185,38 +906,6 @@ export async function updatePad(actor: User, mineId: number, padId: number, inpu
 }
 
 /**
- * Обновляет профильные данные сотрудника после проверки прав на управление его карточкой; фиксирует изменения.
- */
-export async function updateEmployeeProfile(actor: User, employeeId: number, input: EmployeeProfileInput) {
-  return prisma.$transaction(async (tx) => {
-    const employee = await tx.employee.findUnique({
-      where: { id: employeeId },
-      include: { user: true, assignments: { select: { baseId: true, supervisorEmployeeId: true, activeEmployeeId: true } } },
-    });
-    if (!employee || employee.user.isDeleted) throw notFound('Сотрудник не найден');
-    if (!(await canViewEmployee(actor, employee))) throw forbidden();
-    const previous = {
-      fullName: employee.user.fullName,
-      phone: employee.user.phone,
-      email: employee.user.email,
-    };
-    const updated = await tx.user.update({
-      where: { id: employee.userId },
-      data: { fullName: input.fullName, phone: input.phone ?? null, email: input.email ?? null },
-    });
-    await audit(tx, {
-      actorId: actor.id,
-      action: 'organization.employee.profile.update',
-      entityType: 'User',
-      entityId: updated.id,
-      targetUserId: updated.id,
-      diff: diffOf(previous, updated, ['fullName', 'phone', 'email']),
-    });
-    return { id: updated.id, fullName: updated.fullName, phone: updated.phone, email: updated.email };
-  });
-}
-
-/**
  * Изменяет набор системных ролей учётной записи с проверкой полномочий и допустимых назначений; сохраняет изменения ролей.
  */
 export async function setAccountRoles(actor: User, userId: number, input: AccountRolesInput) {
@@ -1400,295 +1089,6 @@ export async function updateStatus(actor: User, category: StatusCategory, id: nu
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-/**
- * Находит текущее действующее кадровое назначение сотрудника по уникальному признаку activeEmployeeId.
- */
-async function currentAssignment(tx: Database, employeeId: number) {
-  return tx.employeeAssignment.findUnique({ where: { activeEmployeeId: employeeId } });
-}
-
-/**
- * Создаёт уведомления для указанных пользователей о выполненном организационном действии; используется внутренними операциями сервиса.
- */
-async function notifyUsers(
-  tx: Tx,
-  userIds: number[],
-  operationId: string,
-  title: string,
-  body: string,
-) {
-  for (const userId of [...new Set(userIds)]) {
-    await tx.notification.create({
-      data: {
-        userId,
-        kind: 'ORGANIZATION',
-        title,
-        body,
-        dedupKey: `org:${operationId}:${userId}`,
-      },
-    });
-  }
-}
-
-/**
- * Возвращает дату, предшествующую указанной; используется для закрытия предыдущего периода назначения.
- */
-const previousDay = (value: string) => {
-  const date = dateOnly(value);
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date;
-};
-
-const EXPECTED_SUPERVISOR: Record<string, string> = {
-  COORDINATOR: 'MANAGER',
-  EMPLOYEE: 'COORDINATOR',
-  MECHANIC: 'SENIOR_MECHANIC',
-  SHOP_FOREMAN: 'MECHANIC',
-  SHOP_EMPLOYEE: 'SHOP_FOREMAN',
-};
-
-/**
- * Выполняет кадровое назначение или перевод сотрудника внутри уже открытой транзакции: проверяет роли, БПО, должность, руководителя и даты, закрывает прежний период и создаёт новый.
- */
-export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeId: number, input: AssignmentInput) {
-      const employee = await tx.employee.findUnique({
-        where: { id: employeeId },
-        include: { user: { select: { id: true, fullName: true, isActive: true, isDeleted: true } } },
-      });
-      if (!employee || !employee.user.isActive || employee.user.isDeleted) throw notFound('Сотрудник не найден или заблокирован');
-
-      const roles = await roleCodes(tx, actor.id);
-      const administrator = isAdministrator(actor, roles);
-      const actorEmployee = await tx.employee.findUnique({ where: { userId: actor.id } });
-      const actorAssignment = actorEmployee ? await currentAssignment(tx, actorEmployee.id) : null;
-      const actorBaseId = actorAssignment?.baseId ?? null;
-      if (!administrator && (!roles.includes('MANAGER') || !actorBaseId)) throw forbidden();
-
-      const existing = await currentAssignment(tx, employeeId);
-      const currentEmployeeRoles = await roleCodes(tx, employee.user.id);
-      const requestedBaseId = input.baseId ?? existing?.baseId ?? null;
-      if (!administrator && requestedBaseId !== actorBaseId) throw forbidden();
-      const effectiveBaseId = administrator && input.baseId !== undefined ? input.baseId : existing?.baseId ?? input.baseId ?? null;
-      const effectivePositionId = input.positionId === undefined ? existing?.positionId ?? null : input.positionId;
-      const position = effectivePositionId === null ? null : await tx.position.findUnique({ where: { id: effectivePositionId }, include: { systemRole: true } });
-      if (!position || !position.systemRole.isActive) throw badRequest('Нет должности или сотрудник заблокирован!');
-      const expectedRole = position.systemRole.code as (typeof SYSTEM_ROLE_CODES)[number];
-      const shopRoles = ['SENIOR_MECHANIC', 'MECHANIC', 'SHOP_FOREMAN', 'SHOP_EMPLOYEE'];
-      const fieldRoles = ['MANAGER', 'COORDINATOR', 'EMPLOYEE'];
-      if ((input.track === 'TRS' && !fieldRoles.includes(expectedRole)) || (input.track === 'R_AND_M' && !shopRoles.includes(expectedRole))) throw badRequest('Не верно указана роль или роль для типа сотрудника Полевой / Цеховый!');
-      await syncPositionSystemRole(tx, employee.user.id, position.systemRoleId, actor.id);
-      const isSeniorMechanic = expectedRole === 'SENIOR_MECHANIC';
-      const isManager = expectedRole === 'MANAGER';
-      if (!effectiveBaseId && !isSeniorMechanic) throw badRequest('Для назначения требуется база: сначала назначьте базу сотруднику');
-      if (input.startsAt > today()) throw badRequest('Будущие переводы пока не поддерживаются');
-      if (!administrator && effectiveBaseId !== actorAssignment?.baseId) throw forbidden();
-
-      if (effectiveBaseId !== null) {
-        const base = await tx.base.findUnique({ where: { id: effectiveBaseId } });
-        if (!base?.isActive) throw badRequest('База не найдена или архивирована');
-      }
-      if (input.positionId) {
-        const position = await tx.position.findUnique({ where: { id: input.positionId } });
-        if (!position || position.isArchived) throw badRequest('Должность не найдена или архивирована');
-      }
-
-      let supervisorUserId: number | null = null;
-      if (expectedRole === 'SENIOR_MECHANIC' || expectedRole === 'MANAGER') {
-        if (input.supervisorEmployeeId) throw badRequest('Для старшей должности непосредственный руководитель не требуется');
-      } else {
-        const requiredRole = EXPECTED_SUPERVISOR[expectedRole];
-        if (!input.supervisorEmployeeId || !requiredRole) throw badRequest('Укажите непосредственного руководителя');
-        if (input.supervisorEmployeeId === employeeId) throw badRequest('Сотрудник не может руководить сам собой');
-        const supervisor = await tx.employee.findUnique({
-          where: { id: input.supervisorEmployeeId },
-          include: { user: { select: { id: true, isActive: true, isDeleted: true } } },
-        });
-        const supervisorAssignment = supervisor ? await currentAssignment(tx, supervisor.id) : null;
-        const supervisorRoles = supervisor ? await roleCodes(tx, supervisor.user.id) : [];
-        if (
-          !supervisor ||
-          !supervisor.user.isActive ||
-          supervisor.user.isDeleted ||
-          !supervisorAssignment ||
-          supervisorAssignment.track !== input.track ||
-          (!supervisorRoles.includes(requiredRole) && !(expectedRole === 'COORDINATOR' && supervisorRoles.includes('MANAGER')))
-        ) {
-          throw badRequest('Непосредственный руководитель не соответствует оргструктуре');
-        }
-        if (input.track === 'TRS' && supervisorAssignment.baseId !== effectiveBaseId) {
-          throw badRequest('Руководитель должен быть назначен на ту же базу');
-        }
-        if (input.track === 'R_AND_M') {
-          if (requiredRole === 'SENIOR_MECHANIC') {
-            if (supervisorAssignment.baseId !== null) throw badRequest('Старший механик должен иметь межбазовое назначение');
-          } else if (supervisorAssignment.baseId !== effectiveBaseId) {
-            throw badRequest('Руководитель должен быть назначен на ту же базу');
-          }
-        }
-
-        const visited = new Set<number>();
-        let cursor: number | null = supervisor.id;
-        while (cursor !== null && !visited.has(cursor)) {
-          if (cursor === employeeId) throw badRequest('Назначение создаёт цикл подчинения');
-          visited.add(cursor);
-          const parent = await currentAssignment(tx, cursor);
-          cursor = parent?.supervisorEmployeeId ?? null;
-        }
-        if (cursor !== null) throw conflict('Обнаружен существующий цикл подчинения');
-        supervisorUserId = supervisor.user.id;
-      }
-
-      let managerEmployeeId = input.managerId ?? existing?.managerId ?? null;
-      if (!managerEmployeeId && roles.includes('MANAGER') && actorEmployee) managerEmployeeId = actorEmployee.id;
-      if (managerEmployeeId) {
-        const managerEmployee = await tx.employee.findUnique({
-          where: { id: managerEmployeeId },
-          include: { user: { select: { id: true, isActive: true, isDeleted: true } } },
-        });
-        const managerAssignment = managerEmployee ? await currentAssignment(tx, managerEmployee.id) : null;
-        const managerRoles = managerEmployee ? await roleCodes(tx, managerEmployee.user.id) : [];
-        if (!managerEmployee || !managerEmployee.user.isActive || managerEmployee.user.isDeleted || !managerAssignment || !managerRoles.includes('MANAGER')) {
-          throw badRequest('Ответственный менеджер должен иметь действующую роль MANAGER');
-        }
-        if (effectiveBaseId !== null && managerAssignment.baseId !== effectiveBaseId) {
-          throw badRequest('Ответственный менеджер должен быть назначен на ту же базу');
-        }
-      }
-
-      const existingStart = existing?.startsAt.toISOString().slice(0, 10);
-      const replacingUnassignedPlaceholder = existing?.track === 'UNASSIGNED' && input.startsAt === existingStart;
-      if (existing && input.startsAt < existingStart!) {
-        throw badRequest('Дата нового назначения должна быть позже текущего');
-      }
-      if (existing && input.startsAt === existingStart && !replacingUnassignedPlaceholder) {
-        throw badRequest('Дата нового назначения должна быть позже текущего');
-      }
-      if (!administrator && existing?.baseId && existing.baseId !== actorAssignment?.baseId) throw forbidden();
-
-      if (existing && existing.baseId !== effectiveBaseId && currentEmployeeRoles.includes('COORDINATOR')) {
-        const assignedMines = await tx.mineCoordinatorAssignment.findMany({
-          where: { coordinatorId: employeeId, currentMineId: { not: null } },
-          include: { mine: { select: { baseId: true } } },
-        });
-        if (assignedMines.some((assignment) => assignment.mine.baseId !== effectiveBaseId)) {
-          throw conflict('Сначала вручную переназначьте месторождения координатора');
-        }
-      }
-
-      const activeStatus = await tx.assignmentStatus.findUnique({ where: { code: 'ACTIVE' } });
-      const transferStatus = await tx.assignmentStatus.findUnique({ where: { code: 'TRANSFERRED' } });
-      if (!activeStatus?.isActive || !transferStatus) throw conflict('Не настроены статусы назначения');
-      const operationId = randomUUID();
-      if (existing && !replacingUnassignedPlaceholder) {
-        await tx.employeeAssignment.update({
-          where: { id: existing.id },
-          data: {
-            endsAt: previousDay(input.startsAt),
-            activeEmployeeId: null,
-            statusId: transferStatus.id,
-          },
-        });
-      }
-      const nextData = {
-          employeeId,
-          positionId: input.positionId === undefined ? existing?.positionId ?? null : input.positionId,
-          baseId: effectiveBaseId,
-          supervisorEmployeeId: input.supervisorEmployeeId ?? null,
-          managerId: managerEmployeeId,
-          statusId: activeStatus.id,
-          track: input.track,
-          startsAt: dateOnly(input.startsAt),
-          activeEmployeeId: employeeId,
-          reason: input.reason ?? null,
-          operationId,
-          createdById: actor.id,
-        };
-      const next = replacingUnassignedPlaceholder
-        ? await tx.employeeAssignment.update({
-            where: { id: existing.id },
-            data: nextData,
-            include: { position: true, base: true, status: true },
-          })
-        : await tx.employeeAssignment.create({
-            data: nextData,
-            include: { position: true, base: true, status: true },
-          });
-      const previousValue = existing
-        ? {
-            positionId: existing.positionId,
-            baseId: existing.baseId,
-            supervisorEmployeeId: existing.supervisorEmployeeId,
-            managerId: existing.managerId,
-            track: existing.track,
-          }
-        : null;
-      const isTransfer = !!existing && !replacingUnassignedPlaceholder;
-      const nextValue = {
-        positionId: next.positionId,
-        baseId: next.baseId,
-        supervisorEmployeeId: next.supervisorEmployeeId,
-        managerId: next.managerId,
-        track: next.track,
-      };
-      await tx.organizationChange.create({
-        data: {
-          employeeId,
-          actorId: actor.id,
-          action: isTransfer ? 'employee.transfer' : 'employee.assign',
-          previous: previousValue ?? Prisma.JsonNull,
-          next: nextValue,
-          reason: input.reason ?? null,
-          operationId,
-        },
-      });
-      await audit(tx, {
-        actorId: actor.id,
-        action: isTransfer ? 'organization.employee.transfer' : 'organization.employee.assign',
-        entityType: 'EmployeeAssignment',
-        entityId: next.id,
-        targetUserId: employee.user.id,
-        diff: {
-          previous: { from: previousValue, to: null },
-          next: { from: null, to: nextValue },
-          reason: { from: null, to: input.reason ?? null },
-        },
-      });
-      const recipients: number[] = [employee.user.id];
-      if (existing?.supervisorEmployeeId) {
-        const oldSupervisor = await tx.employee.findUnique({ where: { id: existing.supervisorEmployeeId }, select: { userId: true } });
-        if (oldSupervisor) recipients.push(oldSupervisor.userId);
-      }
-      if (supervisorUserId) recipients.push(supervisorUserId);
-      const changedBaseIds = [existing?.baseId, next.baseId].filter((id): id is number => id !== null && id !== undefined);
-      if (changedBaseIds.length) {
-        const baseManagers = await tx.employeeAssignment.findMany({
-          where: {
-            activeEmployeeId: { not: null },
-            baseId: { in: changedBaseIds },
-            employee: {
-              user: {
-                systemRoles: {
-                  some: {
-                    revokedAt: null,
-                    systemRole: { code: 'MANAGER', isActive: true },
-                  },
-                },
-              },
-            },
-          },
-          select: { employee: { select: { userId: true } } },
-        });
-        recipients.push(...baseManagers.map(({ employee: baseManager }) => baseManager.userId));
-      }
-      await notifyUsers(
-        tx,
-        recipients,
-        operationId,
-        'Изменение назначения',
-        `Для сотрудника ${employee.user.fullName} создано новое назначение${input.reason ? `: ${input.reason}` : '.'}`,
-      );
-      return { ...next, operationId };
-}
 
 /**
  * Оборачивает кадровое назначение в транзакцию с уровнем изоляции Serializable; преобразует конфликты параллельного изменения в понятную ошибку.
@@ -2411,33 +1811,7 @@ export async function recordWork(actor: User, input: WorkExecutionInput) {
   }
 }
 
-/**
- * Возвращает карточку сотрудника по ID его учётной записи с профилем, текущим назначением и связанными организационными данными.
- */
-export async function getEmployee(actor: User, userId: number) {
-  const employee = await prisma.employee.findUnique({
-    where: { userId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          fullName: true,
-          login: true,
-          isActive: true,
-          isDeleted: true,
-          systemRoles: { where: { revokedAt: null, systemRole: { isActive: true } }, include: { systemRole: true } },
-        },
-      },
-      assignments: {
-        orderBy: { startsAt: 'desc' },
-        include: { position: true, base: true, status: true, supervisor: { include: { user: { select: { fullName: true } } } }, manager: { include: { user: { select: { fullName: true } } } } },
-      },
-    },
-  });
-  if (!employee) throw notFound('Карточка сотрудника не найдена');
-  if (!(await canViewEmployee(actor, employee))) throw forbidden();
-  return employee;
-}
+
 
 /**
  * Возвращает историю организационных изменений сотрудника и его кадровых назначений после проверки существования карточки и доступа.
@@ -2475,3 +1849,5 @@ export async function listPositions() {
   });
   return items.map(({ systemRole, ...position }) => ({ ...position, systemRole }));
 }
+
+

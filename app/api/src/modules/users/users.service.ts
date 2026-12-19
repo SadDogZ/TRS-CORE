@@ -19,7 +19,9 @@ import { ensureUserCredentials } from '../credentials/credentials.service.js';
 import { daysBetween } from '@app/shared';
 import { statusWhere, visibleCredentialWhere } from '../credentials/filters.js';
 import { getDateContext } from '../../core/settings.js';
-import { assignEmployeeInTransaction, assertEmployeeBaseAssignable, assertManageableEmployee, ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/organization.service.js';
+import { assertManageableEmployee,assertEmployeeBaseAssignable} from '../organization/employees/employees.access.js';
+import { ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/employees/employees.service.js';
+import { assignEmployeeInTransaction } from '../organization/employees/assignments/assignments.service.js';
 import type { AssignmentInput, PersonnelCreateInput } from '../organization/schemas.js';
 
 const PROFILE_FIELDS = ['fullName', 'positionId', 'phone', 'email', 'isActive'] as const;

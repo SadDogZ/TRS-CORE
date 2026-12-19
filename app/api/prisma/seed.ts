@@ -4,8 +4,8 @@
  */
 import { hashPassword } from '../src/core/password.js';
 import { prisma } from '../src/core/db.js';
-import { ensureEmployeeAndLegacyRole, initializeOrganizationCatalog } from '../src/modules/organization/organization.service.js';
-
+import { ensureEmployeeAndLegacyRole } from '../src/modules/organization/employees/employees.service.js';
+import { initializeOrganizationCatalog } from '../src/modules/organization/organization.service.js';
 const CATALOG = [
   { name: 'Удостоверение по охране труда', validityMonths: 36, sortOrder: 1 },
   { name: 'Удостоверение по электробезопасности', validityMonths: 12, sortOrder: 2 },

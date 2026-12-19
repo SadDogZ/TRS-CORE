@@ -6,7 +6,8 @@ import { signedIn, type AppModule } from '../../core/module.js';
 import { validQuery, validate } from '../../core/validate.js';
 import { getDashboard } from '../dashboard/dashboard.service.js';
 import { getOverview } from '../overview/overview.service.js';
-import { listEmployees, listWorkspaceContracts } from '../organization/organization.service.js';
+import  {listWorkspaceContracts} from '../organization/organization.service.js';
+import { listEmployees } from '../organization/employees/employees.service.js';
 
 const personnel = Router();
 personnel.use(...signedIn);

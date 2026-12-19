@@ -3,6 +3,8 @@ import { badRequest } from '../../core/errors.js';
 import { currentUser } from '../../core/auth.js';
 import { idParam } from '../../core/validate.js';
 import * as service from './organization.service.js';
+import * as employeeService from './employees/employees.service.js';
+
 
 const categories = ['assignment', 'contract', 'addendum', 'work'] as const;
 
@@ -17,7 +19,7 @@ export async function listBases(req: Request, res: Response) {
 }
 
 export async function listEmployees(req: Request, res: Response) {
-  res.json(await service.listEmployees(currentUser(req)));
+  res.json(await employeeService.listEmployees(currentUser(req)));
 }
 
 export async function listMines(req: Request, res: Response) {
@@ -202,7 +204,7 @@ export async function createWell(req: Request, res: Response) {
 }
 
 export async function updateEmployeeProfile(req: Request, res: Response) {
-  res.json(await service.updateEmployeeProfile(currentUser(req), idParam(req, 'employeeId'), req.body));
+  res.json(await employeeService.updateEmployeeProfile(currentUser(req), idParam(req, 'employeeId'), req.body));
 }
 
 export async function listStatuses(req: Request, res: Response) {
@@ -234,7 +236,7 @@ export async function authorizeWork(req: Request, res: Response) {
 }
 
 export async function getEmployee(req: Request, res: Response) {
-  res.json(await service.getEmployee(currentUser(req), idParam(req, 'userId')));
+  res.json(await employeeService.getEmployee(currentUser(req), idParam(req, 'userId')));
 }
 
 export async function employeeHistory(req: Request, res: Response) {
