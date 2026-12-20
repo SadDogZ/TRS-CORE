@@ -6,8 +6,8 @@ import { createApp } from '../src/app.js';
 
 import { prisma } from '../src/core/db.js';
 import { hashPassword } from '../src/core/password.js';
-import { initializeOrganizationCatalog } from '../src/modules/organization/organization.service.js';
 import { ensureEmployeeAndLegacyRole } from '../src/modules/organization/employees/employees.service.js';
+import { initializeOrganizationCatalog } from '../src/modules/organization/catalog/catalog.service.js';
 
 export const PASSWORD = 'password123';
 const passwordHash = await hashPassword(PASSWORD);

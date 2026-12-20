@@ -31,9 +31,9 @@ import  {type Database } from "../shared/types.js";
 import { currentAssignment } from './assignments/assignments.service.js';
 import { canViewEmployee } from './employees.access.js';
 import type {EmployeeProfileInput} from '../schemas.js';
-import { dateOnly, previousDay, today } from '../shared/dates/date-utils.js';
+import { dateOnly, previousDay, today } from '../shared/utils/date-utils.js';
 import { randomUUID } from 'crypto';
-import { syncPositionSystemRole } from '../positionRoles.js';
+import { syncPositionSystemRole } from '../employees/roles/position-roles.service.js';
 
 export async function listEmployees(actor: User) {
   const roles = await roleCodes(prisma, actor.id);

@@ -1,8 +1,9 @@
-import { prisma, type Tx } from '../../core/db.js';
-import { audit } from '../../core/audit.js';
-import { badRequest, forbidden, notFound } from '../../core/errors.js';
+import { prisma, type Tx } from '../../../../core/db.js';
+import { audit } from '../../../../core/audit.js';
+import { badRequest, forbidden, notFound } from '../../../../core/errors.js';
 import type { User } from '@prisma/client';
 import type { CustomerSiteWorkInput } from './customerSiteWork.schema.js';
+import { assertBaseAccess } from '../../shared/access/base-access.js';
 
 const dateOnly = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const INCLUDE = {
@@ -162,4 +163,28 @@ export async function create(actor: User, input: CustomerSiteWorkInput) {
       conflictingWork: overlap.map((work) => ({ ...work, startsAt: work.startsAt.toISOString().slice(0, 10), expectedEndAt: work.expectedEndAt.toISOString().slice(0, 10) })),
     };
   }, { isolationLevel: 'Serializable' });
+}
+
+/**
+ * Возвращает работы заказчика, связанные со скважиной, предварительно проверяя активность скважины, месторождения, БПО и доступ пользователя.
+ */
+export async function listCustomerSiteWorksForWell(actor: User, wellId: number) {
+  const well = await prisma.well.findUnique({
+    where: { id: wellId },
+    include: { mine: { select: { baseId: true, isActive: true, base: { select: { isActive: true } } } } },
+  });
+  if (!well?.isActive || !well.mine.isActive || !well.mine.base.isActive) throw notFound('Скважина не найдена или архивирована');
+  await assertBaseAccess(prisma, actor, well.mine.baseId);
+  const works = await prisma.customerSiteWork.findMany({
+    where: { wellId },
+    include: { customer: { select: { id: true, name: true } } },
+    orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
+  });
+  return works.map((work) => ({
+    id: work.id,
+    name: work.name,
+    customer: work.customer,
+    startsAt: work.startsAt.toISOString().slice(0, 10),
+    expectedEndAt: work.expectedEndAt.toISOString().slice(0, 10),
+  }));
 }

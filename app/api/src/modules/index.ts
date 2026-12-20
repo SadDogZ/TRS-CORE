@@ -13,7 +13,7 @@ import { radarCardsModule } from './radarCards/index.js';
 import { ifoModule } from './ifo/index.js';
 import { workScheduleModule } from './workSchedule/index.js';
 import { organizationModule } from './organization/index.js';
-import { customerSiteWorkModule } from './organization/customerSiteWork.routes.js';
+import { customerSiteWorkModule } from './organization/customers/site-works/customerSiteWork.routes.js';
 import { teamWorkScheduleModule } from './workSchedule/team.js';
 import { plannedWorkModule } from './plannedWork/index.js';
 import { workspaceModule } from './workspace/index.js';

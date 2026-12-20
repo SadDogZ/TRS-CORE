@@ -1,3 +1,8 @@
+import { fileURLToPath } from "url";
+import type { CustomerRepresentativeInput } from "../schemas";
+import type { ContractDocumentMime } from "./types";
+import { config } from "../../../core/config";
+
 export const EXPECTED_SUPERVISOR: Record<string, string> = {
   COORDINATOR: 'MANAGER',
   EMPLOYEE: 'COORDINATOR',
@@ -77,3 +82,28 @@ export const WORKFLOW_STATUSES = {
     ['CANCELLED', 'Отменена', 4],
   ],
 } as const;
+
+/**
+ * Нормализует текст для сравнения: заменяет null/undefined пустой строкой, удаляет пробелы по краям и приводит к нижнему регистру.
+ */
+export const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
+/**
+ * Формирует ключ уникальности представителя заказчика из ФИО, телефона, электронной почты и типа связи.
+ */
+export const representativeDedupKey = (input: CustomerRepresentativeInput) =>
+  `${normalize(input.fullName)}|${normalize(input.phone)}|${normalize(input.email)}|${normalize(input.relationship)}`;
+
+export const CONTRACT_DOCUMENT_EXTENSIONS: Record<ContractDocumentMime, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
+
+
+
+/**
+ * Формирует абсолютный путь к файлу документа договора в настроенной директории загрузок.
+ */
+export const contractDocumentPath = (file: string) => fileURLToPath(new URL(file, config.uploadsDir));
+export const FIELDS = ['name', 'validityMonths', 'sortOrder', 'isArchived'] as const;

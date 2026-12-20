@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { currentUser } from '../../core/auth.js';
-import { asyncHandler as h } from '../../core/asyncHandler.js';
-import { signedIn, type AppModule } from '../../core/module.js';
-import { idParam, validate } from '../../core/validate.js';
+import { currentUser } from '../../../../core/auth.js';
+import { asyncHandler as h } from '../../../../core/asyncHandler.js';
+import { signedIn, type AppModule } from '../../../../core/module.js';
+import { idParam, validate } from '../../../../core/validate.js';
 import { customerSiteWorkSchema } from './customerSiteWork.schema.js';
 import * as service from './customerSiteWork.service.js';
 

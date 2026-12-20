@@ -1,11 +1,13 @@
-import type { Credential, User } from '@prisma/client';
+import { Prisma, type Credential, type User } from '@prisma/client';
 import type { CatalogItemDto, CatalogItemRequest } from '@app/shared';
 import { prisma } from '../../core/db.js';
-import { notFound } from '../../core/errors.js';
+import { conflict, notFound } from '../../core/errors.js';
 import { audit, diffOf } from '../../core/audit.js';
 import { backfillCatalogItem } from '../credentials/credentials.service.js';
+import type { StatusCategory } from '../organization/shared/types.js';
+import type { StatusCatalogInput, StatusCatalogUpdateInput } from '../organization/schemas.js';
+import { FIELDS } from '../organization/shared/constants.js';
 
-const FIELDS = ['name', 'validityMonths', 'sortOrder', 'isArchived'] as const;
 
 function toDto(item: Credential): CatalogItemDto {
   return {

@@ -13,10 +13,11 @@
  * возвращает null.
  */
 
-import type { PrismaClient, User } from '@prisma/client';
-import type { Tx } from '../../../../core/db.js';
+import type { User } from '@prisma/client';
+import type { Database } from '../types.js';
+import { isAdministrator, roleCodes } from './roles.js';
+import { forbidden } from '../../../../core/errors.js';
 
-type Database = Tx | PrismaClient;
 
 export async function actorBase(
   tx: Database,
@@ -33,4 +34,13 @@ export async function actorBase(
   });
 
   return assignment?.baseId ?? null;
+}
+
+/**
+ * Проверяет доступ пользователя к указанному БПО: администратор имеет общий доступ, менеджер — только к своей базе; иначе выбрасывает ошибку доступа.
+ */
+export async function assertBaseAccess(tx: Database, actor: User, baseId: number, actorRoles?: string[]) {
+  const roles = actorRoles ?? (await roleCodes(tx, actor.id));
+  if (isAdministrator(actor, roles)) return;
+  if (!roles.includes('MANAGER') || (await actorBase(tx, actor)) !== baseId) throw forbidden();
 }

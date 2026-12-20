@@ -23,7 +23,17 @@ import { prisma } from '../../../core/db.js';
 import { forbidden, notFound } from '../../../core/errors.js';
 import { roleCodes, isAdministrator } from '../shared/access/roles.js';
 import { actorBase } from '../shared/access/base-access.js';
-
+/**
+ * Определяет, имеет ли пользователь право просматривать карточку сотрудника.
+ *
+ * Правила доступа:
+ * - ADMIN — все сотрудники.
+ * - Сам сотрудник — собственная карточка.
+ * - MANAGER — сотрудники своего БПО.
+ * - COORDINATOR — сотрудники, непосредственно ему подчинённые.
+ *
+ * Возвращает boolean, не выбрасывает ошибку при отсутствии доступа.
+ */
 export async function canViewEmployee(
   actor: User,
   employee: {
@@ -64,7 +74,14 @@ export async function canViewEmployee(
 
   return false;
 }
-
+/**
+ * Загружает сотрудника и проверяет право инициатора просматривать его карточку.
+ *
+ * Если сотрудник не найден или удалён — notFound.
+ * Если доступ запрещён — forbidden.
+ *
+ * Возвращает запись сотрудника вместе с текущим назначением.
+ */
 export async function assertManageableEmployee(
   actor: User,
   employeeId: number,
@@ -94,7 +111,15 @@ export async function assertManageableEmployee(
 
   return employee;
 }
-
+/**
+ * Проверяет право назначать сотрудника на указанное БПО.
+ *
+ * ADMIN — без ограничений.
+ * MANAGER — только собственное БПО.
+ * Остальные роли — доступ запрещён.
+ *
+ * Не изменяет кадровое назначение, только проверяет полномочия.
+ */
 export async function assertEmployeeBaseAssignable(
   actor: User,
   baseId: number | null | undefined,

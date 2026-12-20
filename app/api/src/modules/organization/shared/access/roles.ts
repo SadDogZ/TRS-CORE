@@ -13,12 +13,11 @@
  * Используется сервисами для проверки полномочий.
  */
 
-import type { PrismaClient } from '@prisma/client';
-import type { Tx } from '../../../../core/db.js';
 import type { User } from '@prisma/client';
+import type { Database } from '../types.js';
+import type { Tx } from '../../../../core/db.js';
 
 
-type Database = Tx | PrismaClient;
 
 export async function roleCodes(tx: Database, userId: number): Promise<string[]> {
   const grants = await tx.userSystemRole.findMany({
@@ -44,3 +43,11 @@ export async function roleCodes(tx: Database, userId: number): Promise<string[]>
 export function isAdministrator(_actor: User, roles: string[]): boolean {
   return roles.includes('ADMIN');
 }
+
+/**
+ * Проверяет, назначена ли пользователю указанная системная роль.
+ */
+export async function hasSystemRole(tx: Tx, userId: number, code: string) {
+  return (await roleCodes(tx, userId)).includes(code);
+}
+

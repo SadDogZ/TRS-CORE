@@ -5,14 +5,7 @@
 import { addDays, addMonths, todayInTimezone } from '@app/shared';
 import { prisma } from '../src/core/db.js';
 import * as users from '../src/modules/users/users.service.js';
-import {
-  assignEmployee,
-  createAddendum,
-  createContract,
-  createCustomer,
-  setAccountRoles,
-  setEmployeeManager,
-} from '../src/modules/organization/organization.service.js';
+
 import * as credentials from '../src/modules/credentials/credentials.service.js';
 import {
   ALLOWED_POSITIONS,
@@ -24,6 +17,11 @@ import {
   positionIdByName,
   type DemoEmployeeSpec,
 } from './seed-shared.js';
+import { assignEmployee, setEmployeeManager } from '../src/modules/organization/employees/assignments/assignments.service.js';
+import { setAccountRoles } from '../src/modules/organization/employees/roles/roles.service.js';
+import { createCustomer } from '../src/modules/organization/customers/customers.service.js';
+import { createContract } from '../src/modules/organization/contract/contract.service.js';
+import { createAddendum } from '../src/modules/organization/organization.service.js';
 
 const settingsTz = 'Europe/Moscow';
 
