@@ -5,7 +5,8 @@ import { representativeDedupKey } from "../../shared/constants";
 import { conflict, forbidden, notFound } from "../../../../core/errors";
 import { audit, diffOf } from "../../../../core/audit";
 import { actorBase } from "../../shared/access/base-access";
-import type { CustomerRepresentativeInput } from "../../schemas";
+import type { CustomerRepresentativeInput } from "../objects/object.schemas";
+
 /**
  * Создаёт или обновляет представителя заказчика по ключу уникальности контактных данных; проверяет полномочия и фиксирует операцию в аудите.
  */

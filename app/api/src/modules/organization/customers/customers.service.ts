@@ -5,7 +5,8 @@ import { isAdministrator, roleCodes } from "../shared/access/roles";
 import { prisma } from "../../../core/db";
 import { forbidden, notFound } from "../../../core/errors";
 import { audit, diffOf } from "../../../core/audit";
-import type { CustomerInput, CustomerUpdateInput } from "../schemas";
+import type { CustomerUpdateInput } from "./objects/object.schemas";
+import type { CustomerInput } from "./customers.schemas";
 
 
 /**

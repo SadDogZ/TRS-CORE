@@ -5,7 +5,7 @@ import { actorBase, assertBaseAccess } from "../shared/access/base-access";
 import { notFound, conflict, badRequest } from "../../../core/errors";
 import { audit, diffOf } from "../../../core/audit";
 import { dateOnly } from "../shared/utils/date-utils";
-import type { ContractInput, ContractUpdateInput } from "../schemas";
+import type { ContractInput, ContractUpdateInput } from "./contract.schemas";
 
 
 

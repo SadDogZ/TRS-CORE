@@ -1,13 +1,13 @@
 import { Prisma, type User } from "@prisma/client";
-import { hasSystemRole, isAdministrator, roleCodes } from "../../shared/access/roles";
-import { diffOf,audit } from "../../../../core/audit";
-import { prisma } from "../../../../core/db";
-import { actorBase, assertBaseAccess } from "../../shared/access/base-access";
-import { badRequest, notFound , forbidden, conflict} from "../../../../core/errors";
-import type { CustomerObjectCoordinatorAssignmentInput, CustomerObjectInput } from "../../schemas";
-import { customerScopeBaseIds } from "../../customers/customers.service";
-import { currentAssignment } from "../../employees/assignments/assignments.service";
-import type {CustomerUpdateInput,CustomerRepresentativeInput} from '../../schemas.js';
+import { hasSystemRole, isAdministrator, roleCodes } from "../../shared/access/roles.js";
+import { diffOf,audit } from "../../../../core/audit.js";
+import { prisma } from "../../../../core/db.js";
+import { actorBase, assertBaseAccess } from "../../shared/access/base-access.js";
+import { badRequest, notFound , forbidden, conflict} from "../../../../core/errors.js";
+import type { CustomerObjectCoordinatorAssignmentInput, CustomerObjectInput } from "../../schemas.js";
+import { customerScopeBaseIds } from "../customers.service.js";
+import { currentAssignment } from "../../employees/assignments/assignments.service.js";
+import type {CustomerUpdateInput,CustomerRepresentativeInput} from './object.schemas.js';
 import {representativeDedupKey} from '../../shared/constants.js'
 import { dateOnly, previousDay, today } from "../../shared/utils/date-utils.js";
 import { randomUUID } from "crypto";

@@ -6,7 +6,7 @@ import { actorBase, assertBaseAccess } from "../shared/access/base-access";
 import { hasSystemRole, isAdministrator, roleCodes } from "../shared/access/roles";
 import { currentAssignment } from "../employees/assignments/assignments.service";
 import { audit,diffOf } from "../../../core/audit";
-import type { MineInput,WellInput,PadUpdateInput, PadInput,MineCoordinatorInput } from "../schemas";
+import type { MineInput,WellInput,PadUpdateInput, PadInput,MineCoordinatorInput } from "./mine.schemas";
 import { randomUUID } from "node:crypto";
 import { dateOnly, previousDay, today } from "../shared/utils/date-utils";
 import { notifyUsers } from "../shared/notifications/notifications.service";

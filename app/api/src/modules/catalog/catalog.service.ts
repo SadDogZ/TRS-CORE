@@ -1,12 +1,12 @@
 import { Prisma, type Credential, type User } from '@prisma/client';
 import type { CatalogItemDto, CatalogItemRequest } from '@app/shared';
 import { prisma } from '../../core/db.js';
-import { conflict, notFound } from '../../core/errors.js';
+import {  forbidden, notFound } from '../../core/errors.js';
 import { audit, diffOf } from '../../core/audit.js';
 import { backfillCatalogItem } from '../credentials/credentials.service.js';
-import type { StatusCategory } from '../organization/shared/types.js';
-import type { StatusCatalogInput, StatusCatalogUpdateInput } from '../organization/schemas.js';
+import type { WorkTypeInput } from '../organization/schemas.js';
 import { FIELDS } from '../organization/shared/constants.js';
+import { isAdministrator, roleCodes } from '../organization/shared/access/roles.js';
 
 
 function toDto(item: Credential): CatalogItemDto {
@@ -87,4 +87,23 @@ export async function setArchived(actor: User, id: number, isArchived: boolean) 
     return updated;
   });
   return toDto(item);
+}
+
+/**
+ * Добавляет новый тип работ в справочник. Операция доступна администратору и записывается в аудит.
+ */
+export async function createWorkType(actor: User, input: WorkTypeInput) {
+  const roles = await roleCodes(prisma, actor.id);
+  if (!isAdministrator(actor, roles)) throw forbidden();
+  return prisma.$transaction(async (tx) => {
+    const workType = await tx.workType.create({ data: input });
+    await audit(tx, {
+      actorId: actor.id,
+      action: 'organization.workType.create',
+      entityType: 'WorkType',
+      entityId: workType.id,
+      diff: { code: { from: null, to: workType.code }, name: { from: null, to: workType.name } },
+    });
+    return workType;
+  });
 }

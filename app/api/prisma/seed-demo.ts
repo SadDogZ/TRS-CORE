@@ -21,7 +21,7 @@ import { assignEmployee, setEmployeeManager } from '../src/modules/organization/
 import { setAccountRoles } from '../src/modules/organization/employees/roles/roles.service.js';
 import { createCustomer } from '../src/modules/organization/customers/customers.service.js';
 import { createContract } from '../src/modules/organization/contract/contract.service.js';
-import { createAddendum } from '../src/modules/organization/organization.service.js';
+import { createAddendum } from '../src/modules/organization/contract/addenda/addenda.service.js';
 
 const settingsTz = 'Europe/Moscow';
 

@@ -27,7 +27,7 @@ import { syncPositionSystemRole } from '../roles/position-roles.service.js';
 import { randomUUID } from 'crypto';
 import { EXPECTED_SUPERVISOR } from '../../shared/constants.js';
 import { audit } from '../../../../core/audit.js';
-import type { AssignmentInput } from '../../schemas.js';
+import type { AssignmentInput } from './assignments.schemas.js';
 import { dateOnly, previousDay, today } from '../../shared/utils/date-utils.js';
 import { notifyUsers } from '../../shared/notifications/notifications.service.js';
 import type { Database } from '../../shared/types.js';

@@ -49,3 +49,10 @@ export async function setAccountRoles(actor: User, userId: number, input: Accoun
     throw error;
   }
 }
+
+/**
+ * Возвращает справочник системных ролей, отсортированный по коду.
+ */
+export async function listRoles() {
+  return prisma.systemRole.findMany({ orderBy: { code: 'asc' } });
+}

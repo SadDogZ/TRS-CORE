@@ -1,6 +1,6 @@
 import { type PrismaClient, } from '@prisma/client';
 import type { Tx } from '../../../core/db.js';
-import type { StatusCatalogInput } from '../schemas.js';
+import type { StatusCatalogInput } from '../catalog/catalog.schemas.js';
 import type { PHOTO_TYPES } from '@app/shared';
 
 

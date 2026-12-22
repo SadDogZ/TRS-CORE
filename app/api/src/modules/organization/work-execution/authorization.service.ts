@@ -1,11 +1,12 @@
-import type { User } from "@prisma/client";
-import type { WorkAuthorizationInput } from "../schemas";
+import { Prisma, type User } from "@prisma/client";
+import type { WorkAuthorizationInput, WorkExecutionInput } from "../schemas";
 import type { Database } from "../shared/types";
 import { dateOnly } from "../shared/utils/date-utils";
 import { isAdministrator, roleCodes } from "../shared/access/roles";
 import { currentAssignment } from "../employees/assignments/assignments.service";
-import { badRequest, forbidden, notFound } from "../../../core/errors";
+import { badRequest, conflict, forbidden, notFound } from "../../../core/errors";
 import { prisma } from "../../../core/db";
+import { audit } from "../../../core/audit";
 
 /**
  * Проверяет, разрешено ли пользователю выполнить работу по указанной скважине, типу работ, дате и договорному основанию; возвращает результат проверки и причину отказа.
@@ -101,4 +102,54 @@ export async function checkWorkAuthorization(db: Database, actor: User, input: W
  */
 export async function authorizeWork(actor: User, input: WorkAuthorizationInput) {
   return checkWorkAuthorization(prisma, actor, input);
+}
+
+/**
+ * Регистрирует факт выполнения работы. Повторно проверяет допуск, сверяет скважину, заказчика, договор, статус и ответственных, затем сохраняет запись и связанные данные.
+ */
+export async function recordWork(actor: User, input: WorkExecutionInput) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const authorization = await checkWorkAuthorization(tx, actor, input);
+      if (!authorization.authorized) throw badRequest(authorization.reason);
+      if (input.customerSiteWorkId != null) {
+        const [siteWork, contract] = await Promise.all([
+          tx.customerSiteWork.findUnique({ where: { id: input.customerSiteWorkId }, select: { wellId: true, customerId: true } }),
+          tx.contract.findUnique({ where: { id: authorization.contractId }, select: { customerId: true } }),
+        ]);
+        if (!siteWork || siteWork.wellId !== input.wellId || siteWork.customerId !== contract?.customerId) {
+          throw badRequest('Работа на объекте должна относиться к той же скважине и заказчику');
+        }
+      }
+      const status = await tx.workStatus.findUnique({ where: { id: input.statusId } });
+      if (!status?.isActive) throw badRequest('Статус выполнения работ не найден или деактивирован');
+      const responsibleIds = [...new Set(input.responsibleEmployeeIds ?? [])];
+      const employees = responsibleIds.length
+        ? await tx.employee.findMany({ where: { id: { in: responsibleIds } }, select: { id: true } })
+        : [];
+      if (employees.length !== responsibleIds.length) throw badRequest('Один или несколько ответственных сотрудников не найдены');
+      const execution = await tx.workExecution.create({
+        data: {
+          wellId: input.wellId,
+          customerSiteWorkId: input.customerSiteWorkId ?? null,
+          workTypeId: input.workTypeId,
+          contractId: authorization.contractId,
+          addendumId: authorization.addendumId,
+          performedAt: dateOnly(input.performedAt),
+          statusId: status.id,
+          description: input.description ?? null,
+          createdById: actor.id,
+          responsible: { create: responsibleIds.map((employeeId) => ({ employeeId })) },
+        },
+        include: { well: true, workType: true, status: true, responsible: { include: { employee: { include: { user: { select: { fullName: true } } } } } } },
+      });
+      await audit(tx, { actorId: actor.id, action: 'organization.work.record', entityType: 'WorkExecution', entityId: execution.id });
+      return execution;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      throw conflict('Условия выполнения работ изменились параллельно; повторно проверьте разрешение');
+    }
+    throw error;
+  }
 }

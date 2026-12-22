@@ -1,7 +1,9 @@
 import { fileURLToPath } from "url";
-import type { CustomerRepresentativeInput } from "../schemas";
+import type { CustomerRepresentativeInput } from "../customers/objects/object.schemas";
 import type { ContractDocumentMime } from "./types";
 import { config } from "../../../core/config";
+import { isIsoDate, matches, text } from "@app/shared";
+import { contractSchema } from "../contract/contract.schemas";
 
 export const EXPECTED_SUPERVISOR: Record<string, string> = {
   COORDINATOR: 'MANAGER',
@@ -101,9 +103,20 @@ export const CONTRACT_DOCUMENT_EXTENSIONS: Record<ContractDocumentMime, string> 
 };
 
 
-
 /**
  * Формирует абсолютный путь к файлу документа договора в настроенной директории загрузок.
  */
 export const contractDocumentPath = (file: string) => fileURLToPath(new URL(file, config.uploadsDir));
 export const FIELDS = ['name', 'validityMonths', 'sortOrder', 'isArchived'] as const;
+export const categories = ['assignment', 'contract', 'addendum', 'work'] as const;
+
+
+export const code = text({
+  max: 50,
+  pattern: [/^[A-Z][A-Z0-9_]*$/, 'Код должен состоять из заглавных латинских букв, цифр и _'],
+})
+
+export const dateValue = matches(
+  (v): v is string => typeof v === 'string' && isIsoDate(v),
+  'Укажите дату в формате ГГГГ-ММ-ДД',
+);

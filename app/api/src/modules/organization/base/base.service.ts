@@ -3,7 +3,7 @@ import { prisma } from "../../../core/db";
 import { isAdministrator, roleCodes } from "../shared/access/roles";
 import { actorBase } from "../shared/access/base-access";
 import { forbidden,notFound,conflict } from "../../../core/errors";
-import type { BaseInput, BaseUpdateInput } from "../schemas";
+import type { BaseInput, BaseUpdateInput } from "./base.schemas";
 import { audit,diffOf } from "../../../core/audit";
 
 /**
