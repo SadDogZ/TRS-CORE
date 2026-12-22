@@ -2,6 +2,7 @@ import {
   isIsoDate,
   matches,
   object,
+  int,
   oneOf,
   optionalId,
   optionalText,
@@ -21,3 +22,8 @@ export const assignmentSchema = object({
   ),
   reason: optionalText(2000),
 });
+
+export const employeeManagerSchema = object({
+  managerId: int({ min: 1 }),
+});
+export type EmployeeManagerInput = Infer<typeof employeeManagerSchema>;

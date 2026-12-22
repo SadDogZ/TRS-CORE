@@ -1,22 +1,22 @@
 import { Router } from 'express';
 import express from 'express';
 import { PHOTO_MAX_BYTES, updateUserSchema } from '@app/shared';
-import { accountRolesSchema,customerObjectCoordinatorAssignmentSchema, customerObjectSchema, employeeManagerSchema,  personnelCreateSchema, workAuthorizationSchema, workExecutionSchema, workTypeSchema } from './schemas.js';
 import { adminOnly, deprecateTo, signedIn, type AppModule } from '../../core/module.js';
 import { asyncHandler as h } from '../../core/asyncHandler.js';
+import {accountRolesSchema} from './employees/roles/roles.schemas.js'
 import { validate } from '../../core/validate.js';
 import * as usersController from '../users/users.controller.js';
 import { mineCoordinatorSchema, mineSchema, padSchema, padUpdateSchema, wellSchema } from './field-structure/mine.schemas.js';
 import { employeeProfileSchema } from './employees/employees.schemas.js';
-import { assignmentSchema } from './employees/assignments/assignments.schemas.js';
+import { assignmentSchema ,employeeManagerSchema} from './employees/assignments/assignments.schemas.js';
 import { customerSchema } from './customers/customers.schemas.js';
-import { customerRepresentativeSchema, customerUpdateSchema } from './customers/objects/object.schemas.js';
+import { customerObjectCoordinatorAssignmentSchema, customerObjectSchema, customerRepresentativeSchema, customerUpdateSchema } from './customers/objects/object.schemas.js';
 import { contractSchema, contractUpdateSchema } from './contract/contract.schemas.js';
 import { addendumSchema } from './contract/addenda/addenda.schemas.js';
 import { contractPermissionSchema } from './contract/permissions/contract-permissions.schemas.js';
 import { bulkWellContractBasisSchema, wellContractBasisSchema } from './field-structure/well-contract-basis/well-contract-basis.schemas.js';
 import { baseSchema, baseUpdateSchema } from './base/base.schemas.js';
-import { statusCatalogSchema, statusCatalogUpdateSchema, workTypeUpdateSchema } from './catalog/catalog.schemas.js';
+import { statusCatalogSchema, statusCatalogUpdateSchema, workTypeSchema, workTypeUpdateSchema } from './catalog/catalog.schemas.js';
 
 // import * as controller from './organization.controller.js';
 import * as employeesController from './employees/employees.routes.js'
@@ -38,6 +38,8 @@ import * as representativesController from './customers/representatives/represen
 import * as contractDocumentController from './contract/documents/contract-documents.routes.js'
 import * as cotractPermissionController from './contract/permissions/contract-permissions.routes.js'
 import * as addendaController from './contract/addenda/addenda.routes.js'
+import { workAuthorizationSchema, workExecutionSchema } from './work-execution/authorization.schemas.js';
+import { personnelCreateSchema } from '../users/users.schemas.js';
 
 
 const deprecatePersonnel = deprecateTo('/api/me/personnel');
@@ -61,7 +63,15 @@ organization.patch('/mines/:mineId/pads/:padId', validate(padUpdateSchema), h(mi
 organization.post('/bases/:baseId/mines', validate(mineSchema), h(minesController.createMine));
 organization.post('/mines/:mineId/wells', validate(wellSchema), h(minesController.createWell));
 
-// organization.get('/wells/:wellId/customer-site-works', h(customerSiteWorkController.listCustomerSiteWorksForWell));
+organization.get('/wells/:wellId/customer-site-works', h(customersSiteWorkControllerr.listCustomerSiteWorksForWell));
+organization.get('/:id/executions', h(customersSiteWorkControllerr.listExecutionsJobs ));
+organization.get('/', h(customersSiteWorkControllerr.teamsList));
+organization.get('/', h(customersSiteWorkControllerr.listCurrentJobs ));
+organization.get('/options', h(customersSiteWorkControllerr.optionsForm ));
+
+organization.post('/', h(customersSiteWorkControllerr.createCustomerJob));
+
+
 
 organization.get('/bases/:baseId/contracts', h(contractsController.listContracts));
 

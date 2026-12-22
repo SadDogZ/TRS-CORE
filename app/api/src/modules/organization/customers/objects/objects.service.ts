@@ -4,10 +4,9 @@ import { diffOf,audit } from "../../../../core/audit.js";
 import { prisma } from "../../../../core/db.js";
 import { actorBase, assertBaseAccess } from "../../shared/access/base-access.js";
 import { badRequest, notFound , forbidden, conflict} from "../../../../core/errors.js";
-import type { CustomerObjectCoordinatorAssignmentInput, CustomerObjectInput } from "../../schemas.js";
 import { customerScopeBaseIds } from "../customers.service.js";
 import { currentAssignment } from "../../employees/assignments/assignments.service.js";
-import type {CustomerUpdateInput,CustomerRepresentativeInput} from './object.schemas.js';
+import type {CustomerUpdateInput,CustomerRepresentativeInput, CustomerObjectInput, CustomerObjectCoordinatorAssignmentInput} from './object.schemas.js';
 import {representativeDedupKey} from '../../shared/constants.js'
 import { dateOnly, previousDay, today } from "../../shared/utils/date-utils.js";
 import { randomUUID } from "crypto";

@@ -1,12 +1,12 @@
 import express, { Router } from 'express';
 import * as profilePhoto from './profilePhoto.service.js';
 import { createUserSchema, resetPasswordSchema, uiSettingsSchema, updateProfileSchema, updateUserSchema, userListQuerySchema } from '@app/shared';
-import { personnelCreateSchema } from '../organization/schemas.js';
 import { authenticate, currentUser, requirePasswordChanged } from '../../core/auth.js';
 import { asyncHandler as h } from '../../core/asyncHandler.js';
 import { adminOnly, type AppModule } from '../../core/module.js';
 import { validate } from '../../core/validate.js';
 import * as users from './users.controller.js';
+import { personnelCreateSchema } from './users.schemas.js';
 
 /** Пользователи: управление у администратора и собственный профиль. */
 const admin = Router();

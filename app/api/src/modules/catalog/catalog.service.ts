@@ -4,9 +4,9 @@ import { prisma } from '../../core/db.js';
 import {  forbidden, notFound } from '../../core/errors.js';
 import { audit, diffOf } from '../../core/audit.js';
 import { backfillCatalogItem } from '../credentials/credentials.service.js';
-import type { WorkTypeInput } from '../organization/schemas.js';
 import { FIELDS } from '../organization/shared/constants.js';
 import { isAdministrator, roleCodes } from '../organization/shared/access/roles.js';
+import type { WorkTypeInput } from '../organization/catalog/catalog.schemas.js';
 
 
 function toDto(item: Credential): CatalogItemDto {

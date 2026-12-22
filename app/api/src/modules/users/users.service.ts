@@ -22,7 +22,8 @@ import { getDateContext } from '../../core/settings.js';
 import { assertManageableEmployee,assertEmployeeBaseAssignable} from '../organization/employees/employees.access.js';
 import { ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/employees/employees.service.js';
 import { assignEmployeeInTransaction } from '../organization/employees/assignments/assignments.service.js';
-import type { AssignmentInput, PersonnelCreateInput } from '../organization/schemas.js';
+import type { PersonnelCreateInput } from './users.schemas.js';
+import type { AssignmentInput } from '../organization/employees/assignments/assignments.schemas.js';
 
 const PROFILE_FIELDS = ['fullName', 'positionId', 'phone', 'email', 'isActive'] as const;
 const AUDIT_FIELDS = ['fullName', 'login', 'position', 'phone', 'email', 'isActive'];

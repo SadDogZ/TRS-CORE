@@ -3,7 +3,6 @@ import type { CustomerRepresentativeInput } from "../customers/objects/object.sc
 import type { ContractDocumentMime } from "./types";
 import { config } from "../../../core/config";
 import { isIsoDate, matches, text } from "@app/shared";
-import { contractSchema } from "../contract/contract.schemas";
 
 export const EXPECTED_SUPERVISOR: Record<string, string> = {
   COORDINATOR: 'MANAGER',
@@ -120,3 +119,14 @@ export const dateValue = matches(
   (v): v is string => typeof v === 'string' && isIsoDate(v),
   'Укажите дату в формате ГГГГ-ММ-ДД',
 );
+
+export const ORG_ROLE_CODES = [
+  'ADMIN',
+  'MANAGER',
+  'COORDINATOR',
+  'SENIOR_MECHANIC',
+  'MECHANIC',
+  'SHOP_FOREMAN',
+  'SHOP_EMPLOYEE',
+  'EMPLOYEE',
+] as const;

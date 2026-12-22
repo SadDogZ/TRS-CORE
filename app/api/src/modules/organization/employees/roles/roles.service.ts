@@ -4,8 +4,8 @@ import { prisma } from "../../../../core/db";
 import { notFound,badRequest,conflict} from "../../../../core/errors";
 import { audit } from "../../../../core/audit";
 import type { SYSTEM_ROLE_CODES } from "@app/shared";
-import type { AccountRolesInput } from "../../schemas";
 import { randomUUID } from "crypto";
+import type { AccountRolesInput } from "./roles.schemas";
 
 /**
  * Изменяет набор системных ролей учётной записи с проверкой полномочий и допустимых назначений; сохраняет изменения ролей.

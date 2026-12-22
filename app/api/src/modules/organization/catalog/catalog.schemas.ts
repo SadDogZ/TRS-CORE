@@ -33,3 +33,10 @@ export const workTypeUpdateSchema = object({
   requiresContractPermission: bool(),
   isActive: bool(),
 });
+
+export const workTypeSchema = object({
+  code,
+  name: text({ max: 150 }),
+  requiresContractPermission: bool(),
+});
+export type WorkTypeInput = Infer<typeof workTypeSchema>;

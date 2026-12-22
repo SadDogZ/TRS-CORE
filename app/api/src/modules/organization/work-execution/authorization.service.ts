@@ -1,5 +1,4 @@
 import { Prisma, type User } from "@prisma/client";
-import type { WorkAuthorizationInput, WorkExecutionInput } from "../schemas";
 import type { Database } from "../shared/types";
 import { dateOnly } from "../shared/utils/date-utils";
 import { isAdministrator, roleCodes } from "../shared/access/roles";
@@ -7,6 +6,7 @@ import { currentAssignment } from "../employees/assignments/assignments.service"
 import { badRequest, conflict, forbidden, notFound } from "../../../core/errors";
 import { prisma } from "../../../core/db";
 import { audit } from "../../../core/audit";
+import type { WorkAuthorizationInput, WorkExecutionInput } from "./authorization.schemas";
 
 /**
  * Проверяет, разрешено ли пользователю выполнить работу по указанной скважине, типу работ, дате и договорному основанию; возвращает результат проверки и причину отказа.

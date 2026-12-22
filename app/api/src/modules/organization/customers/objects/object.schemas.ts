@@ -32,3 +32,25 @@ export const customerRepresentativeSchema = object({
   relationship: optionalText(200),
   comments: optionalText(10000),
 });
+
+export const customerObjectSchema = object({
+  name: text({ max: 200 }),
+  relationship: text({ max: 200 }),
+  contractId: optionalId(),
+  comments: optionalText(10000),
+  status: text({ max: 50 }),
+  isActive: optional(bool()),
+});
+export type CustomerObjectInput = Infer<typeof customerObjectSchema>;
+
+export const customerObjectCoordinatorAssignmentSchema = object({
+  coordinatorEmployeeId: int({ min: 1 }),
+  startsAt: matches(
+    (v): v is string => typeof v === 'string' && isIsoDate(v),
+    'Укажите дату в формате ГГГГ-ММ-ДД',
+  ),
+  comment: optionalText(2000),
+});
+export type CustomerObjectCoordinatorAssignmentInput = Infer<typeof customerObjectCoordinatorAssignmentSchema>;
+
+
