@@ -11,7 +11,7 @@ import {
   USER_LIST_FILTERS,
 } from '@app/shared';
 import { prisma, withPosition, type UserWithPosition } from '../../core/db.js';
-import { badRequest, conflict, notFound } from '../../core/errors.js';
+import { forbidden, badRequest, conflict, notFound } from '../../core/errors.js';
 import { toUserDto } from '../../core/mappers.js';
 import { audit, diffOf } from '../../core/audit.js';
 import { hashPassword } from '../auth/auth.service.js';
@@ -19,7 +19,8 @@ import { ensureUserCredentials } from '../credentials/credentials.service.js';
 import { daysBetween } from '@app/shared';
 import { statusWhere, visibleCredentialWhere } from '../credentials/filters.js';
 import { getDateContext } from '../../core/settings.js';
-import { assertManageableEmployee,assertEmployeeBaseAssignable} from '../organization/employees/employees.access.js';
+import { assertCanEditEmployee, assertManageableEmployee, assertPositionAssignable, assertScopedAccountFieldsEditable, assertEmployeeBaseAssignable } from '../organization/employees/employees.access.js';
+import { roleCodes, isAdministrator } from '../organization/shared/access/roles.js';
 import { ensureEmployeeAndLegacyRole, updateEmployeePosition } from '../organization/employees/employees.service.js';
 import { assignEmployeeInTransaction } from '../organization/employees/assignments/assignments.service.js';
 import type { PersonnelCreateInput } from './users.schemas.js';
@@ -177,13 +178,19 @@ export async function getByEmployeeId(actor: User, employeeId: number) {
 
 /** Редактирование карточки сотрудника в рамках зоны ответственности менеджера/координатора. */
 export async function updateByEmployeeId(actor: User, employeeId: number, input: UpdateUserRequest) {
-  const employee = await assertManageableEmployee(actor, employeeId);
+  const employee = await assertCanEditEmployee(actor, employeeId);
+  await assertScopedAccountFieldsEditable(actor, input);
   return update(actor, employee.userId, input);
 }
 
 /** Создание сотрудника менеджером: база назначения должна входить в зону ответственности менеджера. */
 export async function createPersonnelScoped(actor: User, input: PersonnelCreateInput) {
   await assertEmployeeBaseAssignable(actor, input.assignment.baseId ?? null);
+  const userRole = await assertPositionAssignable(actor, input.user.positionId);
+  if (userRole === 'ADMIN') throw forbidden();
+  if (input.assignment.positionId !== undefined && input.assignment.positionId !== input.user.positionId) {
+    throw badRequest('Должность учётной записи должна совпадать с должностью кадрового назначения');
+  }
   return createUser(actor, input.user, input.assignment);
 }
 
@@ -208,7 +215,11 @@ async function createUser(actor: User, input: CreateUserRequest, assignment?: As
       },
       include: withPosition,
     });
-    const employee = await ensureEmployeeAndLegacyRole(tx, created, actor.id);
+    const adminRole = await tx.systemRole.findUnique({ where: { code: 'ADMIN' } });
+    const isAdminInitiator = adminRole
+      ? await tx.userSystemRole.findFirst({ where: { userId: actor.id, systemRoleId: adminRole.id, revokedAt: null }, select: { id: true } })
+      : null;
+    const employee = await ensureEmployeeAndLegacyRole(tx, created, actor.id, !!isAdminInitiator);
     await ensureUserCredentials(tx, created.id);
     if (assignment) await assignEmployeeInTransaction(tx, actor, employee.id, assignment);
     await audit(tx, {
@@ -229,11 +240,17 @@ export async function create(actor: User, input: CreateUserRequest) {
 }
 
 export async function createPersonnel(actor: User, input: PersonnelCreateInput) {
+  if (input.assignment.positionId !== undefined && input.assignment.positionId !== input.user.positionId) {
+    throw badRequest('Должность учётной записи должна совпадать с должностью кадрового назначения');
+  }
   return createUser(actor, input.user, input.assignment);
 }
 
 export async function update(actor: User, id: number, input: UpdateUserRequest) {
   const existing = await findActiveUser(id);
+  const actorIsAdmin = isAdministrator(actor, await roleCodes(prisma, actor.id));
+  if ((await hasAdminGrant(id)) && !actorIsAdmin) throw forbidden();
+  if (actor.id === id && !actorIsAdmin && (input.positionId !== undefined || input.isActive !== undefined)) throw forbidden();
   if (actor.id === id && input.isActive === false) throw badRequest('Нельзя заблокировать самого себя');
   if ((await hasAdminGrant(id)) && input.isActive === false) await assertNotLastAdmin(id);
   await assertPosition(input.positionId);

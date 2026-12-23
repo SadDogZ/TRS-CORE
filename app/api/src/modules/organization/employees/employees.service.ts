@@ -27,7 +27,7 @@ import { badRequest, conflict, forbidden,notFound } from '../../../core/errors.j
 import { roleCodes,isAdministrator } from '../shared/access/roles.js';
 import { audit, diffOf } from '../../../core/audit.js';
 import { currentAssignment } from './assignments/assignments.service.js';
-import { canViewEmployee } from './employees.access.js';
+import { assertCanEditEmployee, canViewEmployee } from './employees.access.js';
 import type {EmployeeProfileInput} from './employees.schemas.js';
 import { dateOnly, previousDay, today } from '../shared/utils/date-utils.js';
 import { randomUUID } from 'crypto';
@@ -158,7 +158,9 @@ export async function updateEmployeeProfile(
     const employee = await tx.employee.findUnique({
       where: { id: employeeId },
       include: {
-        user: true,
+        user: {
+          include: { systemRoles: { where: { revokedAt: null, systemRole: { isActive: true } }, include: { systemRole: { select: { code: true } } } } },
+        },
         assignments: {
           select: {
             baseId: true,
@@ -173,9 +175,11 @@ export async function updateEmployeeProfile(
       throw notFound('Сотрудник не найден');
     }
 
-    if (!(await canViewEmployee(actor, employee))) {
-      throw forbidden();
-    }
+    const roles = await roleCodes(tx, actor.id);
+    const isAdmin = isAdministrator(actor, roles);
+    if (employee.user.id === actor.id) throw forbidden();
+    if (!isAdmin && employee.user.systemRoles.some((grant) => grant.systemRole.code === 'ADMIN')) throw forbidden();
+    await assertCanEditEmployee(actor, employeeId, tx);
 
     const previous = {
       fullName: employee.user.fullName,
@@ -213,7 +217,12 @@ export async function updateEmployeeProfile(
 /**
  * Гарантирует наличие карточки Employee и действующего начального назначения для пользователя; синхронизирует системную роль с должностью.
  */
-export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: number) {
+export async function ensureEmployeeAndLegacyRole(
+  tx: Tx,
+  user: User,
+  actorId?: number,
+  actorIsAdministrator = false,
+) {
   const employee =
     (await tx.employee.findUnique({ where: { userId: user.id } })) ??
     (await tx.employee.create({ data: { userId: user.id } }));
@@ -241,6 +250,7 @@ export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: 
     const position = await tx.position.findUnique({ where: { id: user.positionId }, include: { systemRole: { select: { code: true } } } });
     if (!position) throw badRequest('Должность пользователя не найдена');
     if (position.systemRole.code === 'ADMIN') {
+      if (!actorIsAdministrator) throw forbidden();
       const current = await tx.userSystemRole.findFirst({ where: { userId: user.id, systemRoleId: position.systemRoleId, revokedAt: null } });
       if (!current) await tx.userSystemRole.create({ data: { userId: user.id, systemRoleId: position.systemRoleId, currentUserRoleKey: `${user.id}:${position.systemRoleId}`, assignedById: actorId ?? null } });
     } else {
@@ -254,7 +264,10 @@ export async function ensureEmployeeAndLegacyRole(tx: Tx, user: User, actorId?: 
  * Обновляет должность сотрудника и связанную системную роль. Если назначение уже действовало ранее, закрывает его и создаёт новую историческую запись; изменение вносит в журнал.
  */
 export async function updateEmployeePosition(tx: Tx, user: User, positionId: number | null, actorId: number) {
-  const employee = await ensureEmployeeAndLegacyRole(tx, user, actorId);
+  const actorAdminGrant = actorId === undefined
+    ? null
+    : await tx.userSystemRole.findFirst({ where: { userId: actorId, systemRole: { code: 'ADMIN', isActive: true }, revokedAt: null }, select: { id: true } });
+  const employee = await ensureEmployeeAndLegacyRole(tx, user, actorId, !!actorAdminGrant);
   const existing = await currentAssignment(tx, employee.id);
   if (!existing) throw conflict('У сотрудника нет действующего назначения');
   const nextPosition = positionId === null ? null : await tx.position.findUnique({ where: { id: positionId }, include: { systemRole: true } });

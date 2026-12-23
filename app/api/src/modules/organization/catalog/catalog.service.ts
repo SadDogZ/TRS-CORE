@@ -7,6 +7,7 @@ import { conflict, forbidden,notFound } from "../../../core/errors";
 import { diffOf,audit } from "../../../core/audit";
 import type { StatusCatalogInput, StatusCatalogUpdateInput, WorkTypeUpdateInput } from "./catalog.schemas";
 import type { StatusCategory } from "../shared/types";
+import type { WorkTypeInput } from "./catalog.schemas";
 
 /**
  * Инициализирует системные справочники TRS: роли, статусы назначений, договоров, допсоглашений и работ, базы, должности и типы работ. Использует upsert, поэтому повторный запуск не создаёт дубликаты.
@@ -214,6 +215,31 @@ export async function updateStatus(actor: User, category: StatusCategory, id: nu
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-export function createWorkType(arg0: { position: { name: string; id: number; createdAt: Date; updatedAt: Date; sortOrder: number; systemRoleId: number; isArchived: boolean; } | null; systemRoles: ({ systemRole: { code: string; }; } & { id: number; systemRoleId: number; userId: number; currentUserRoleKey: string | null; globalRoleKey: string | null; assignedAt: Date; revokedAt: Date | null; assignedById: number | null; })[]; } & { id: number; fullName: string; login: string; passwordHash: string; phone: string | null; email: string | null; photoFile: string | null; photoMime: string | null; isActive: boolean; isDeleted: boolean; mustChangePassword: boolean; tokenVersion: number; uiSettings: Prisma.JsonValue | null; createdAt: Date; updatedAt: Date; positionId: number | null; }, body: any): any {
-  throw new Error('Function not implemented.');
+export async function createWorkType(actor: User, input: WorkTypeInput) {
+  const roles = await roleCodes(prisma, actor.id);
+  if (!isAdministrator(actor, roles)) throw forbidden();
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.workType.findUnique({ where: { code: input.code } });
+    if (existing) throw conflict('Вид работ с таким кодом уже существует');
+    const created = await tx.workType.create({
+      data: {
+        code: input.code,
+        name: input.name,
+        requiresContractPermission: input.requiresContractPermission,
+      },
+    });
+    await audit(tx, {
+      actorId: actor.id,
+      action: 'organization.workType.create',
+      entityType: 'WorkType',
+      entityId: created.id,
+      diff: {
+        code: { from: null, to: created.code },
+        name: { from: null, to: created.name },
+        requiresContractPermission: { from: null, to: created.requiresContractPermission },
+      },
+    });
+    return created;
+  });
 }

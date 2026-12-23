@@ -52,7 +52,7 @@ async function main() {
       });
     }
   }
-  await prisma.$transaction((tx) => ensureEmployeeAndLegacyRole(tx, admin!));
+  await prisma.$transaction((tx) => ensureEmployeeAndLegacyRole(tx, admin!, admin!.id, true));
 
   for (const item of CATALOG) {
     const existing = await prisma.credential.findFirst({ where: { name: item.name } });

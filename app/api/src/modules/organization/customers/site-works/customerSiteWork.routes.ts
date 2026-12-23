@@ -34,7 +34,7 @@ export async function createCustomerJob(req: Request, res: Response) {
 }
 
 export async function listCustomerSiteWorksForWell(req: Request, res: Response) {
-  res.status(201).json(await service.listCustomerSiteWorksForWell(currentUser(req), idParam(req, 'wllId')))
+  res.json(await service.listCustomerSiteWorksForWell(currentUser(req), idParam(req, 'wellId')));
 }
 
 export default router;

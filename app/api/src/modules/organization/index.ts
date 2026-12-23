@@ -16,6 +16,10 @@ import { addendumSchema } from './contract/addenda/addenda.schemas.js';
 import { bulkWellContractBasisSchema, wellContractBasisSchema } from './field-structure/well-contract-basis/well-contract-basis.schemas.js';
 import { baseSchema, baseUpdateSchema } from './base/base.schemas.js';
 import { statusCatalogSchema, statusCatalogUpdateSchema, workTypeSchema, workTypeUpdateSchema } from './catalog/catalog.schemas.js';
+import { personnelCreateSchema } from '../users/users.schemas.js';
+import { customerSiteWorkSchema } from './customers/site-works/customerSiteWork.schema.js';
+import { contractPermissionSchema } from './contract/permissions/contract-permissions.schemas.js';
+import { workAuthorizationSchema, workExecutionSchema } from './work-execution/authorization.schemas.js';
 
 // import * as controller from './organization.controller.js';
 import * as employeesController from './employees/employees.routes.js'
@@ -36,8 +40,8 @@ import * as authorizationsController from './work-execution/authorization.routes
 import * as representativesController from './customers/representatives/representatives.routes.js'
 import * as contractDocumentController from './contract/documents/contract-documents.routes.js'
 import * as addendaController from './contract/addenda/addenda.routes.js'
-import { workAuthorizationSchema, workExecutionSchema } from './work-execution/authorization.schemas.js';
-import { personnelCreateSchema } from '../users/users.schemas.js';
+import * as contractPermissionRoutes from './contract/permissions/contract-permissions.routes.js';
+
 
 
 const deprecatePersonnel = deprecateTo('/api/me/personnel');
@@ -48,7 +52,7 @@ organization.get('/bases', h(basesController.listBases));
 
 organization.get('/employees', deprecatePersonnel, h(employeesController.listEmployees));
 organization.get('/users/:userId/employee', h(employeesController.getEmployee));
-organization.patch('/employees/:employeeId/profile', validate(employeeProfileSchema), h(employeesController.updateEmployeeProfile));
+organization.patch('/employees/:employeeId/profile', ...adminOnly, validate(employeeProfileSchema), h(employeesController.updateEmployeeProfile));
 
 organization.post('/employees/:employeeId/assignments', validate(assignmentSchema), h(assignmentsController.assignEmployee));
 
@@ -62,12 +66,11 @@ organization.post('/bases/:baseId/mines', validate(mineSchema), h(minesControlle
 organization.post('/mines/:mineId/wells', validate(wellSchema), h(minesController.createWell));
 
 organization.get('/wells/:wellId/customer-site-works', h(customersSiteWorkControllerr.listCustomerSiteWorksForWell));
-organization.get('/:id/executions', h(customersSiteWorkControllerr.listExecutionsJobs ));
-organization.get('/', h(customersSiteWorkControllerr.teamsList));
-organization.get('/', h(customersSiteWorkControllerr.listCurrentJobs ));
-organization.get('/options', h(customersSiteWorkControllerr.optionsForm ));
-
-organization.post('/', h(customersSiteWorkControllerr.createCustomerJob));
+organization.get('/customer-site-works/options', h(customersSiteWorkControllerr.optionsForm));
+organization.get('/customer-site-works/team', h(customersSiteWorkControllerr.teamsList));
+organization.get('/customer-site-works/:id/executions', h(customersSiteWorkControllerr.listExecutionsJobs));
+organization.get('/customer-site-works', h(customersSiteWorkControllerr.listCurrentJobs));
+organization.post('/customer-site-works', validate(customerSiteWorkSchema), h(customersSiteWorkControllerr.createCustomerJob));
 
 
 
@@ -108,12 +111,14 @@ organization.get('/contracts/:contractId/documents/:documentId', h(contractDocum
 organization.delete('/contracts/:contractId/documents/:documentId', h(contractDocumentController.deleteContractDocument));
 
 organization.post('/contracts/:contractId/addenda', validate(addendumSchema), h(addendaController.createAddendum));
+organization.put('/contracts/:contractId/work-permissions', validate(contractPermissionSchema), h(contractPermissionRoutes.setContractPermission));
+organization.put('/contracts/:contractId/addenda/:addendumId/work-permissions', validate(contractPermissionSchema), h(contractPermissionRoutes.setContractPermission));
 
 
 
 organization.get('/employees/:employeeId/account', h(usersController.getScopedAccount));
-organization.patch('/employees/:employeeId/account', validate(updateUserSchema), h(usersController.updateScopedAccount));
-organization.post('/employees/personnel', validate(personnelCreateSchema), h(usersController.createPersonnelScoped));
+organization.patch('/employees/:employeeId/account', ...adminOnly, validate(updateUserSchema), h(usersController.updateScopedAccount));
+organization.post('/employees/personnel', ...adminOnly, validate(personnelCreateSchema), h(usersController.createPersonnelScoped));
 
 organization.patch('/employees/:employeeId/manager', validate(employeeManagerSchema), h(assignmentsController.setEmployeeManager));
 

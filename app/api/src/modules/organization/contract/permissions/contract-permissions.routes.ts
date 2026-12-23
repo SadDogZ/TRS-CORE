@@ -9,7 +9,7 @@ export async function setContractPermission(req: Request, res: Response) {
       currentUser(req),
       idParam(req, 'contractId'),
       req.body,
-      idParam(req, 'addendumId'),
+      req.params.addendumId ? idParam(req, 'addendumId') : undefined,
     ),
   );
 }

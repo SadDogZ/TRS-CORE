@@ -1024,8 +1024,7 @@ describe('персонал менеджера, кусты и архив дого
       token: ctx.managerToken,
       body: { fullName: 'Сотрудник своей базы' },
     });
-    assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
-    assert.equal(renamed.body.fullName, 'Сотрудник своей базы');
+    assert.equal(renamed.status, 403, JSON.stringify(renamed.body));
 
     const foreignEdit = await api('PATCH', `/api/org/employees/${outsiderCard.id}/account`, {
       token: ctx.managerToken,
@@ -1048,6 +1047,63 @@ describe('персонал менеджера, кусты и архив дого
       (await prisma.employeeAssignment.findUniqueOrThrow({ where: { activeEmployeeId: ctx.employeeCard.id } })).managerId,
       ctx.managerEmployee.id,
     );
+
+    const selfAccountEdit = await api('PATCH', `/api/org/employees/${ctx.managerEmployee.id}/account`, {
+      token: ctx.managerToken,
+      body: { fullName: 'Самоповышенный менеджер', positionId: ctx.managerEmployee.id },
+    });
+    assert.equal(selfAccountEdit.status, 403);
+    const selfProfileEdit = await api('PATCH', `/api/org/employees/${ctx.managerEmployee.id}/profile`, {
+      token: ctx.managerToken,
+      body: { fullName: 'Сам себе ФИО' },
+    });
+    assert.equal(selfProfileEdit.status, 403);
+
+    const managerPosition = await prisma.position.findUniqueOrThrow({ where: { name: 'Test MANAGER position' } });
+    const managerPromotion = await api('PATCH', `/api/org/employees/${ctx.employeeCard.id}/account`, {
+      token: ctx.managerToken,
+      body: { positionId: managerPosition.id },
+    });
+    assert.equal(managerPromotion.status, 403);
+    const assignmentPromotion = await api('POST', `/api/org/employees/${ctx.employeeCard.id}/assignments`, {
+      token: ctx.managerToken,
+      body: { track: 'TRS', baseId: ctx.baseId, positionId: managerPosition.id, supervisorEmployeeId: ctx.coordinatorEmployee.id, startsAt: iso() },
+    });
+    assert.equal(assignmentPromotion.status, 403);
+
+    const adminTarget = await createUser('ADMIN');
+    const adminTargetCard = await prisma.employee.findUniqueOrThrow({ where: { userId: adminTarget.id } });
+    assert.equal((await api('PATCH', `/api/org/employees/${adminTargetCard.id}/account`, { token: ctx.managerToken, body: { fullName: 'Изменён администратор' } })).status, 403);
+    assert.equal((await api('PATCH', `/api/org/employees/${adminTargetCard.id}/profile`, { token: ctx.managerToken, body: { fullName: 'Изменён администратор' } })).status, 403);
+
+    const escalated = await api('POST', '/api/org/employees/personnel', {
+      token: ctx.managerToken,
+      body: {
+        user: { fullName: 'Attempt admin', login: 'scoped-admin-attempt', password: 'password123', positionId: (await prisma.position.findUniqueOrThrow({ where: { name: 'Test ADMIN position' } })).id },
+        assignment: { track: 'TRS', baseId: ctx.baseId, positionId: managerPosition.id, supervisorEmployeeId: ctx.coordinatorEmployee.id, startsAt: iso() },
+      },
+    });
+    assert.equal(escalated.status, 403);
+    assert.equal(await prisma.user.count({ where: { login: 'scoped-admin-attempt' } }), 0);
+
+    const adminPosition = await prisma.position.create({ data: { name: 'Administrator', systemRole: { connect: { code: 'ADMIN' } } } });
+    const employeePosition = await prisma.position.findUniqueOrThrow({ where: { name: 'Test EMPLOYEE position' } });
+    const mismatched = await api('POST', '/api/admin/users/personnel', {
+      token: ctx.adminToken,
+      body: {
+        user: { fullName: 'Разные должности', login: 'mismatched-position', password: 'password123', positionId: employeePosition.id },
+        assignment: { track: 'TRS', baseId: ctx.baseId, positionId: managerPosition.id, supervisorEmployeeId: ctx.coordinatorEmployee.id, startsAt: iso() },
+      },
+    });
+    assert.equal(mismatched.status, 400);
+    assert.equal(await prisma.user.count({ where: { login: 'mismatched-position' } }), 0);
+
+    const adminCreated = await api('POST', '/api/admin/users', {
+      token: ctx.adminToken,
+      body: { fullName: 'Админ через admin API', login: 'admin-api-created', password: 'password123', positionId: adminPosition.id },
+    });
+    assert.equal(adminCreated.status, 201, JSON.stringify(adminCreated.body));
+    assert.ok(adminCreated.body.systemRoles.includes('ADMIN'));
   });
 
   it('создаёт, переименовывает и архивирует куст в пределах базы менеджера', async () => {

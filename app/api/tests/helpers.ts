@@ -108,7 +108,7 @@ export async function createUser(role: SystemRoleCode | 'USER' = 'USER', overrid
     create: { name: `Test ${code} position`, systemRole: { connect: { code } } },
   });
   const user = await prisma.user.create({ data: { fullName: 'Test user ' + counter, login: role.toLowerCase() + counter, passwordHash, positionId: position.id, mustChangePassword: false, ...overrides } });
-  await prisma.$transaction((tx) => ensureEmployeeAndLegacyRole(tx, user));
+  await prisma.$transaction((tx) => ensureEmployeeAndLegacyRole(tx, user, user.id, code === 'ADMIN'));
   return user;
 }
 

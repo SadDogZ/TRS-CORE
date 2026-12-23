@@ -77,6 +77,8 @@ export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeI
   const effectiveBaseId = administrator && input.baseId !== undefined ? input.baseId : existing?.baseId ?? input.baseId ?? null;
   const effectivePositionId = input.positionId === undefined ? existing?.positionId ?? null : input.positionId;
 
+  if (!administrator && employeeId === actorEmployee?.id) throw forbidden();
+  if (!administrator && currentEmployeeRoles.includes('ADMIN')) throw forbidden();
   // 4. Проверка должности и системной роли.
   // Должность должна существовать и иметь активную системную роль.
   // По системной роли определяется допустимость назначения
@@ -84,6 +86,8 @@ export async function assignEmployeeInTransaction(tx: Tx, actor: User, employeeI
   const position = effectivePositionId === null ? null : await tx.position.findUnique({ where: { id: effectivePositionId }, include: { systemRole: true } });
   if (!position || !position.systemRole.isActive) throw badRequest('Нет должности или сотрудник заблокирован!');
   const expectedRole = position.systemRole.code as (typeof SYSTEM_ROLE_CODES)[number];
+  const roleRank: Record<string, number> = { ADMIN: 4, MANAGER: 3, COORDINATOR: 2, SENIOR_MECHANIC: 2, MECHANIC: 1, SHOP_FOREMAN: 1, SHOP_EMPLOYEE: 1, EMPLOYEE: 1 };
+  if (!administrator && (expectedRole === 'ADMIN' || roleRank[expectedRole] >= roleRank.MANAGER)) throw forbidden();
   const shopRoles = ['SENIOR_MECHANIC', 'MECHANIC', 'SHOP_FOREMAN', 'SHOP_EMPLOYEE'];
   const fieldRoles = ['MANAGER', 'COORDINATOR', 'EMPLOYEE'];
   if ((input.track === 'TRS' && !fieldRoles.includes(expectedRole)) || (input.track === 'R_AND_M' && !shopRoles.includes(expectedRole))) throw badRequest('Не верно указана роль или роль для типа сотрудника Полевой / Цеховый!');
