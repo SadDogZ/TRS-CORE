@@ -13,7 +13,6 @@ import { customerSchema } from './customers/customers.schemas.js';
 import { customerObjectCoordinatorAssignmentSchema, customerObjectSchema, customerRepresentativeSchema, customerUpdateSchema } from './customers/objects/object.schemas.js';
 import { contractSchema, contractUpdateSchema } from './contract/contract.schemas.js';
 import { addendumSchema } from './contract/addenda/addenda.schemas.js';
-import { contractPermissionSchema } from './contract/permissions/contract-permissions.schemas.js';
 import { bulkWellContractBasisSchema, wellContractBasisSchema } from './field-structure/well-contract-basis/well-contract-basis.schemas.js';
 import { baseSchema, baseUpdateSchema } from './base/base.schemas.js';
 import { statusCatalogSchema, statusCatalogUpdateSchema, workTypeSchema, workTypeUpdateSchema } from './catalog/catalog.schemas.js';
@@ -36,7 +35,6 @@ import * as rolesController from './employees/roles/roles.routes.js'
 import * as authorizationsController from './work-execution/authorization.routes.js'
 import * as representativesController from './customers/representatives/representatives.routes.js'
 import * as contractDocumentController from './contract/documents/contract-documents.routes.js'
-import * as cotractPermissionController from './contract/permissions/contract-permissions.routes.js'
 import * as addendaController from './contract/addenda/addenda.routes.js'
 import { workAuthorizationSchema, workExecutionSchema } from './work-execution/authorization.schemas.js';
 import { personnelCreateSchema } from '../users/users.schemas.js';
