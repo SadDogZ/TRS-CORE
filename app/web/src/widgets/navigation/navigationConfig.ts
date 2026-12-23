@@ -67,6 +67,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     { to: '/admin/dictionaries/organization', label: 'Статусы и виды работ', icon: 'book' },
     { to: '/admin/positions', label: 'Должности', icon: 'work' },
     { to: '/admin/catalog', label: 'Удостоверения', icon: 'badge' },
+    { to: '/admin/users', label: 'Сотрудники', icon: 'people' },
   ] },
   { label: 'Общие разделы', icon: 'grid', items: ROOT_ADMIN_ITEMS },
 ];
