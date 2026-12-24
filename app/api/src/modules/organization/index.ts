@@ -30,7 +30,7 @@ import * as basesController from './base/base.router.js'
 import * as catalogsController from './catalog/catalog.routes.js'
 import * as minesController from './field-structure/mine.routes.js'
 import * as objectsController from './customers/objects/objects.routes.js'
-import * as customersSiteWorkControllerr from './customers/site-works/customerSiteWork.routes.js'
+import * as siteWorks from './customers/site-works/customerSiteWork.routes.js'
 import * as customersController from './customers/customers.routes.js'
 import * as contractsController from './contract/contract.routes.js'
 import * as wellCotractController from './field-structure/well-contract-basis/well-contract-basis.routes.js'
@@ -65,12 +65,12 @@ organization.patch('/mines/:mineId/pads/:padId', validate(padUpdateSchema), h(mi
 organization.post('/bases/:baseId/mines', validate(mineSchema), h(minesController.createMine));
 organization.post('/mines/:mineId/wells', validate(wellSchema), h(minesController.createWell));
 
-organization.get('/wells/:wellId/customer-site-works', h(customersSiteWorkControllerr.listCustomerSiteWorksForWell));
-organization.get('/customer-site-works/options', h(customersSiteWorkControllerr.optionsForm));
-organization.get('/customer-site-works/team', h(customersSiteWorkControllerr.teamsList));
-organization.get('/customer-site-works/:id/executions', h(customersSiteWorkControllerr.listExecutionsJobs));
-organization.get('/customer-site-works', h(customersSiteWorkControllerr.listCurrentJobs));
-organization.post('/customer-site-works', validate(customerSiteWorkSchema), h(customersSiteWorkControllerr.createCustomerJob));
+organization.get('/wells/:wellId/customer-site-works', h(siteWorks.listCustomerSiteWorksForWell));
+organization.get('/customer-site-works/options', h(siteWorks.optionsForm));
+organization.get('/customer-site-works/team', h(siteWorks.teamsList));
+organization.get('/customer-site-works/:id/executions', h(siteWorks.listExecutionsJobs));
+organization.get('/customer-site-works', h(siteWorks.listCurrentJobs));
+organization.post('/customer-site-works', validate(customerSiteWorkSchema), h(siteWorks.createCustomerJob));
 
 
 

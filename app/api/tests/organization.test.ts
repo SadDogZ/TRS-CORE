@@ -537,11 +537,24 @@ describe('договорное основание выполнения рабо�
       body: { name: 'Заказчик TRS', code: 'CUSTOMER-1' },
     });
     assert.equal(customer.status, 201);
+    const deniedTypeCreate = await api('POST', '/api/admin/org/work-types', {
+      token: ctx.managerToken,
+      body: { code: 'MANAGER_INSPECTION', name: 'Запрещённый вид работ', requiresContractPermission: true },
+    });
+    assert.equal(deniedTypeCreate.status, 403);
     const type = await api('POST', '/api/admin/org/work-types', {
       token: ctx.adminToken,
       body: { code: 'INSPECTION', name: 'Осмотр скважины', requiresContractPermission: true },
     });
     assert.equal(type.status, 201);
+    const duplicateType = await api('POST', '/api/admin/org/work-types', {
+      token: ctx.adminToken,
+      body: { code: 'INSPECTION', name: 'Повторный осмотр', requiresContractPermission: true },
+    });
+    assert.equal(duplicateType.status, 409);
+    assert.equal(await prisma.workType.count({ where: { code: 'INSPECTION' } }), 1);
+    const workTypeAudit = await prisma.auditLog.findFirst({ where: { action: 'organization.workType.create', entityType: 'WorkType', entityId: type.body.id } });
+    assert.ok(workTypeAudit);
     const contractStatus = await prisma.contractStatus.findUniqueOrThrow({ where: { code: 'ACTIVE' } });
     const contract = await api('POST', `/api/org/bases/${ctx.baseId}/contracts`, {
       token: ctx.managerToken,
@@ -588,6 +601,12 @@ describe('договорное основание выполнения рабо�
       body: { workTypeId: type.body.id, isAllowed: true },
     });
     assert.equal(permission.status, 200);
+    const outsiderToken = await tokenFor(ctx.employee.login);
+    const deniedContractPermission = await api('PUT', `/api/org/contracts/${contract.body.id}/work-permissions`, {
+      token: outsiderToken,
+      body: { workTypeId: type.body.id, isAllowed: true },
+    });
+    assert.equal(deniedContractPermission.status, 403);
     const allowed = await api('POST', '/api/org/work/authorize', { token: ctx.managerToken, body: request });
     assert.equal(allowed.status, 200);
     assert.equal(allowed.body.authorized, true);
@@ -621,8 +640,21 @@ describe('договорное основание выполнения рабо�
     assert.equal(executionHistory.body.length, 1);
     assert.equal(executionHistory.body[0].id, recorded.body.id);
     assert.equal(executionHistory.body[0].contract.number, 'N-001');
-    const deniedHistory = await api('GET', `/api/org/customer-site-works/${siteWork.body.id}/executions`, { token: await tokenFor(ctx.employee.login) });
+    const deniedHistory = await api('GET', `/api/org/customer-site-works/${siteWork.body.id}/executions`, { token: outsiderToken });
     assert.equal(deniedHistory.status, 403);
+    const deniedCustomerSites = await api('GET', '/api/org/customer-site-works', { token: outsiderToken });
+    assert.equal(deniedCustomerSites.status, 403);
+    const deniedCustomerSiteTeam = await api('GET', '/api/org/customer-site-works/team', { token: outsiderToken });
+    assert.equal(deniedCustomerSiteTeam.status, 403);
+    const deniedWellCustomerSites = await api('GET', `/api/org/wells/${well.body.id}/customer-site-works`, { token: outsiderToken });
+    assert.equal(deniedWellCustomerSites.status, 403);
+    const deniedCustomerSiteCreate = await api('POST', '/api/org/customer-site-works', { token: outsiderToken, body: {
+      name: 'Неавторизованная работа', customerId: customer.body.id, mineId: mine.body.id, wellId: well.body.id,
+      startsAt: iso(), expectedEndAt: iso(1), supervisorEmployeeId: ctx.employeeCard.id,
+    } });
+    assert.equal(deniedCustomerSiteCreate.status, 403);
+    const deniedHistoryLegacy = await api('GET', `/api/org/customer-site-works/${siteWork.body.id}/executions`, { token: outsiderToken });
+    assert.equal(deniedHistoryLegacy.status, 403);
     const outOfScopeHistory = await api('GET', `/api/org/customer-site-works/${siteWork.body.id}/executions`, { token: await tokenFor(ctx.replacementCoordinator.login) });
     assert.equal(outOfScopeHistory.status, 404);
     const otherCustomer = await prisma.customer.create({ data: { name: 'Другой заказчик' } });
@@ -657,6 +689,13 @@ describe('договорное основание выполнения рабо�
       },
     });
     assert.equal(addendum.status, 201);
+    for (const path of [
+      '/api/org/contracts/' + contract.body.id + '/work-permissions',
+      '/api/org/contracts/' + contract.body.id + '/addenda/' + addendum.body.id + '/work-permissions',
+    ]) {
+      const deniedPermission = await api('PUT', path, { token: outsiderToken, body: { workTypeId: type.body.id, isAllowed: true } });
+      assert.equal(deniedPermission.status, 403);
+    }
     const secondWell = await api('POST', `/api/org/mines/${mine.body.id}/wells`, {
       token: ctx.managerToken,
       body: { name: 'Скважина 2', code: 'W-2' },
@@ -947,6 +986,15 @@ describe('customer site work registration', () => {
     const assignment = await api('POST', '/api/org/mines/' + mine.body.id + '/coordinator', { token: ctx.managerToken, body: { coordinatorEmployeeId: ctx.coordinatorEmployee.id, startsAt: iso() } });
     assert.equal(assignment.status, 201, JSON.stringify(assignment.body));
     const customer = await prisma.customer.create({ data: { name: 'Customer site test' } });
+    const standaloneMine = await api('POST', `/api/org/bases/${ctx.baseId}/mines`, { token: ctx.managerToken, body: { name: 'Mine without coordinator assignment' } });
+    assert.equal(standaloneMine.status, 201, JSON.stringify(standaloneMine.body));
+    const standaloneWell = await api('POST', `/api/org/mines/${standaloneMine.body.id}/wells`, { token: ctx.managerToken, body: { name: 'Well without coordinator assignment', clusterNumber: 'NO-COORD' } });
+    assert.equal(standaloneWell.status, 201, JSON.stringify(standaloneWell.body));
+    const managerWithoutMineAssignment = await api('POST', '/api/org/customer-site-works', {
+      token: ctx.managerToken,
+      body: { name: 'Manager lacks coordinator assignment', customerId: customer.id, mineId: standaloneMine.body.id, wellId: standaloneWell.body.id, startsAt: iso(), expectedEndAt: iso(1), supervisorEmployeeId: ctx.employeeCard.id },
+    });
+    assert.equal(managerWithoutMineAssignment.status, 403);
     const options = await api('GET', '/api/org/customer-site-works/options', { token: ctx.coordinatorToken });
     assert.equal(options.status, 200, JSON.stringify(options.body));
     assert.deepEqual(options.body.supervisors.map((item: { id: number }) => item.id), [ctx.employeeCard.id]);

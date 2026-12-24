@@ -1,4 +1,6 @@
-import { DEFAULT_TIMEZONE } from '@app/shared';
+import { addDays, DEFAULT_TIMEZONE } from '@app/shared';
+import { toDbDate } from '../../core/dates.js';
+import { getDateContext } from '../../core/settings.js';
 import { prisma } from '../../core/db.js';
 import { logger } from '../../core/logger.js';
 import { checkExpiryNotifications, sendAdminEmailDigest } from './notifications.service.js';
@@ -6,11 +8,33 @@ import { checkExpiryNotifications, sendAdminEmailDigest } from './notifications.
 const RUN_HOUR = 8;
 const TICK_MS = 10 * 60 * 1000;
 
+export async function blockExpiredUsers() {
+  if (process.env.AUTO_BLOCK_EXPIRED !== 'true') return 0;
+  const { today } = await getDateContext();
+  const cutoff = toDbDate(addDays(today, -7));
+  const result = await prisma.user.updateMany({
+    where: {
+      isDeleted: false,
+      isActive: true,
+      systemRoles: { none: { revokedAt: null, systemRole: { code: 'ADMIN', isActive: true } } },
+      credentials: {
+        some: {
+          expiryDate: { not: null, lte: cutoff },
+          isMarkedForDeletion: false,
+          credential: { isArchived: false },
+        },
+      },
+    },
+    data: { isActive: false, tokenVersion: { increment: 1 } },
+  });
+  return result.count;
+}
+
 export async function runExpiryCheck() {
   const created = await checkExpiryNotifications();
   const emails = await sendAdminEmailDigest();
-  const blocked = await prisma.user.updateMany({ where: { isDeleted: false, isActive: true, credentials: { some: { expiryDate: { lte: new Date(Date.now() - 7 * 86400000), not: null }, isMarkedForDeletion: false } } }, data: { isActive: false, tokenVersion: { increment: 1 } } });
-  logger.info(`Проверка сроков: уведомлений ${created}, писем ${emails}, автоблокировано ${blocked.count}`);
+  const blocked = await blockExpiredUsers();
+  logger.info(`Проверка сроков: уведомлений ${created}, писем ${emails}, автоблокировано ${blocked}`);
 }
 
 function moscowNow() {

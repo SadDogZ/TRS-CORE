@@ -48,7 +48,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
   { label: 'Панель управления', icon: 'dashboard', to: '/me/dashboard' },
   { label: 'Сотрудники', icon: 'people', subgroups: [
     { label: 'Удостоверения', icon: 'badge', items: ADMIN_PEOPLE_ITEMS },
-    { label: 'WPTS', icon: 'grid', items: WPTS_ITEMS },
+    // { label: 'WPTS', icon: 'grid', items: WPTS_ITEMS },
     { label: 'Учёт графиков', icon: 'table', items: SCHEDULE_ADMIN_ITEMS },
   ] },
   { label: 'Организация БПО', icon: 'people', subgroups: [

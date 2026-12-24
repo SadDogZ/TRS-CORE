@@ -24,6 +24,7 @@ export const WORK_SCHEDULE_LABELS: Record<WorkDayStatus, string> = {
   SICK_LEAVE: 'Больничный',
   VACATION: 'Отпуск',
   TRAINING: 'Обучение',
+  EMPTY: 'Отчистить',
 };
 
 export const WORK_SCHEDULE_CODES: Record<WorkDayStatus, string> = {
@@ -33,6 +34,7 @@ export const WORK_SCHEDULE_CODES: Record<WorkDayStatus, string> = {
   SICK_LEAVE: 'S',
   VACATION: 'V',
   TRAINING: 'TR',
+  EMPTY: ''
 };
 
 export const WORK_SCHEDULE_COLORS: Record<WorkDayStatus, string> = {
@@ -42,6 +44,7 @@ export const WORK_SCHEDULE_COLORS: Record<WorkDayStatus, string> = {
   SICK_LEAVE: '#c62828',
   VACATION: '#8e44ad',
   TRAINING: '#00838f',
+  EMPTY: '#ffffffff'
 };
 
 export const getScheduleDates = (year: number) => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { addDays, addMonths, todayInTimezone } from '@app/shared';
 import { prisma } from '../src/core/db.js';
 import { checkExpiryNotifications } from '../src/modules/notifications/notifications.service.js';
+import { blockExpiredUsers } from '../src/modules/notifications/expiryCheck.job.js';
 import { signJwt, verifyJwt } from '../src/core/jwt.js';
 import { hashPassword, verifyPassword } from '../src/core/password.js';
 import { api, createUser, resetDb, startServer, stopServer, tokenFor, url } from './helpers.js';
@@ -280,6 +281,62 @@ describe('удостоверения', () => {
 });
 
 describe('сообщения и уведомления', () => {
+  it('не блокирует просроченные аккаунты, если AUTO_BLOCK_EXPIRED не включён', async () => {
+    const oldValue = process.env.AUTO_BLOCK_EXPIRED;
+    delete process.env.AUTO_BLOCK_EXPIRED;
+    try {
+      const { adminToken } = await setup();
+      await createCatalogItem(adminToken, 'Просроченное удостоверение', 12);
+      const credential = await prisma.credential.findFirstOrThrow({ where: { name: 'Просроченное удостоверение' } });
+      const user = await createUser('USER');
+      await prisma.userCredential.create({
+        data: { userId: user.id, credentialId: credential.id, expiryDate: new Date(`${addDays(today(), -30)}T00:00:00.000Z`) },
+      });
+
+      assert.equal(await blockExpiredUsers(), 0);
+      assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).isActive, true);
+    } finally {
+      if (oldValue === undefined) delete process.env.AUTO_BLOCK_EXPIRED;
+      else process.env.AUTO_BLOCK_EXPIRED = oldValue;
+    }
+  });
+
+  it('при явном включении блокирует с 7 дней, но пропускает админов, архивные и помеченные удостоверения', async () => {
+    const oldValue = process.env.AUTO_BLOCK_EXPIRED;
+    process.env.AUTO_BLOCK_EXPIRED = 'true';
+    try {
+      const { admin } = await setup();
+      await createCatalogItem(await tokenFor(admin.login), 'Проверка автоблокировки', 12);
+      const credential = await prisma.credential.findFirstOrThrow({ where: { name: 'Проверка автоблокировки' } });
+      const archivedCredential = await prisma.credential.create({ data: { name: 'Архивное удостоверение', validityMonths: 12, isArchived: true } });
+      const cases = [];
+      for (const role of ['USER', 'USER', 'USER', 'USER', 'ADMIN', 'USER'] as const) cases.push(await createUser(role));
+      const [sixDays, sevenDays, eightDays, archived, administrator, marked] = cases;
+      const expiryDate = (days: number) => new Date(`${addDays(today(), -days)}T00:00:00.000Z`);
+      await prisma.userCredential.createMany({ data: [
+        { userId: sixDays.id, credentialId: credential.id, expiryDate: expiryDate(6) },
+        { userId: sevenDays.id, credentialId: credential.id, expiryDate: expiryDate(7) },
+        { userId: eightDays.id, credentialId: credential.id, expiryDate: expiryDate(8) },
+        { userId: archived.id, credentialId: archivedCredential.id, expiryDate: expiryDate(30) },
+        { userId: administrator.id, credentialId: credential.id, expiryDate: expiryDate(30) },
+        { userId: marked.id, credentialId: credential.id, expiryDate: expiryDate(30), isMarkedForDeletion: true },
+      ] });
+
+      assert.equal(await blockExpiredUsers(), 2);
+      const states = await prisma.user.findMany({ where: { id: { in: cases.map((user) => user.id) } }, select: { id: true, isActive: true } });
+      const active = new Map(states.map((user) => [user.id, user.isActive]));
+      assert.equal(active.get(sixDays.id), true);
+      assert.equal(active.get(sevenDays.id), false);
+      assert.equal(active.get(eightDays.id), false);
+      assert.equal(active.get(archived.id), true);
+      assert.equal(active.get(administrator.id), true);
+      assert.equal(active.get(marked.id), true);
+    } finally {
+      if (oldValue === undefined) delete process.env.AUTO_BLOCK_EXPIRED;
+      else process.env.AUTO_BLOCK_EXPIRED = oldValue;
+    }
+  });
+
   it('broadcast получают только активные сотрудники', async () => {
     const { adminToken } = await setup();
     const active = await createUser('USER');

@@ -44,7 +44,7 @@ export function UserDetailPage({ id }: { id: number }) {
       {!isSelf && <button type="button" className="btn btn-outline" onClick={() => setResetOpen(true)}><Icon name="key" small />{m('resetPassword')}</button>}
     </>} />
     <div className="panel pad row wrap"><Info label={t('auth.login')} value={user.login} /><Info label={t('common.position')} value={user.position} /><Info label={t('common.role')} value={user.systemRoles.map((role) => t(`roles.${role}`)).join(', ')} /><Info label={t('common.phone')} value={user.phone} /><Info label={t('common.email')} value={user.email} /><Info label={t('common.status')} value={user.isActive ? t('common.active') : t('common.blocked')} /></div>
-    <section className="stack"><div className="row between"><h2 className="section-title">{t('common.credentials')}</h2><ViewToggle value={mode} onChange={setMode} hidden={isMobile} /></div><CredentialView mode={mode} items={credentials} actions={renderActions} emptyText={m('credentialsEmpty')} /></section>
+    <section className="stack"><div className="row between"><h2 className="section-title">{t('Удостоверения')}</h2><ViewToggle value={mode} onChange={setMode} hidden={isMobile} /></div><CredentialView mode={mode} items={credentials} actions={renderActions} emptyText={m('credentialsEmpty')} /></section>
     {dialogs}
     <UserFormDialog open={editOpen} mode="edit" user={user} onClose={() => setEditOpen(false)} />
     <ConfirmDialog open={deleteOpen} title={m('deleteUserTitle')} text={m('deleteUserText')} confirmText={t('common.delete')} danger disabled={remove.pending} onConfirm={() => remove.run()} onClose={() => setDeleteOpen(false)}>{remove.error ? <Alert>{errorMessage(remove.error)}</Alert> : null}</ConfirmDialog>

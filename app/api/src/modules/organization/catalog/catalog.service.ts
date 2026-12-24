@@ -5,9 +5,9 @@ import { roleCodes,isAdministrator } from "../shared/access/roles";
 import { ASSIGNMENT_STATUSES, INITIAL_BASES, INITIAL_POSITIONS, INITIAL_WORK_TYPES, WORKFLOW_STATUSES } from "../shared/constants";
 import { conflict, forbidden,notFound } from "../../../core/errors";
 import { diffOf,audit } from "../../../core/audit";
-import type { StatusCatalogInput, StatusCatalogUpdateInput, WorkTypeUpdateInput } from "./catalog.schemas";
-import type { StatusCategory } from "../shared/types";
-import type { WorkTypeInput } from "./catalog.schemas";
+import type { StatusCatalogInput, StatusCatalogUpdateInput, WorkTypeInput, WorkTypeUpdateInput } from './catalog.schemas';
+import type { StatusCategory } from '../shared/types';
+
 
 /**
  * Инициализирует системные справочники TRS: роли, статусы назначений, договоров, допсоглашений и работ, базы, должности и типы работ. Использует upsert, поэтому повторный запуск не создаёт дубликаты.
@@ -220,8 +220,6 @@ export async function createWorkType(actor: User, input: WorkTypeInput) {
   if (!isAdministrator(actor, roles)) throw forbidden();
 
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.workType.findUnique({ where: { code: input.code } });
-    if (existing) throw conflict('Вид работ с таким кодом уже существует');
     const created = await tx.workType.create({
       data: {
         code: input.code,
@@ -241,5 +239,10 @@ export async function createWorkType(actor: User, input: WorkTypeInput) {
       },
     });
     return created;
+  }).catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw conflict('Вид работ с таким кодом уже существует');
+    }
+    throw error;
   });
 }
