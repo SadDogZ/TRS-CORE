@@ -5,7 +5,8 @@ import { api } from '../../core/api.ts';
 import { useCurrentUser } from '../../core/auth.tsx';
 import { invalidate, useAction, useQuery } from '../../core/data.ts';
 import { useRouter } from '../../core/router.tsx';
-import { Alert, Checkbox, Dialog, SearchInput, TextField } from '@app/shared/ui';
+import { Alert, TextField } from '@app/shared/ui';
+import { EmployeeFilter } from './EmployeeFilter.tsx';
 import { ScheduleControlPanel, ScheduleStatusMenu, getScheduleDates, getScheduleMonthName, WORK_SCHEDULE_CODES, WORK_SCHEDULE_COLORS } from '../../widgets/schedule';
 
 const holidays = new Set(['01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08', '02-23', '03-08', '05-01', '05-09', '06-12', '11-04']);
@@ -142,10 +143,7 @@ export function AnnualSchedulePage() {
   const [drafts, setDrafts] = useState<UserScheduleDrafts>(() => new Map());
   const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null);
   const [selectedDates, setSelectedDates] = useState<string[]>(EMPTY_SELECTION);
-  const [employeeFilterQuery, setEmployeeFilterQuery] = useState('');
   const [visibleEmployeeIds, setVisibleEmployeeIds] = useState<Set<number> | null>(null);
-  const [filterDialogOpen, setFilterDialogOpen] = useState(false);
-  const [filterDraftIds, setFilterDraftIds] = useState<Set<number>>(new Set());
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const scrollHost = useRef<HTMLDivElement>(null);
   const scrollBar = useRef<HTMLDivElement>(null);
@@ -164,13 +162,11 @@ export function AnnualSchedulePage() {
     for (const [userId, changes] of drafts) for (const [date, status] of changes) if (savedByUser.get(userId)?.get(date) !== status) count += 1;
     return count;
   }, [drafts, savedByUser]);
-  const filteredRows = useMemo(() => {
-    const query = employeeFilterQuery.trim().toLocaleLowerCase('ru-RU');
-    return (data?.rows ?? []).filter((row) =>
-      (!visibleEmployeeIds || visibleEmployeeIds.has(row.user.id)) &&
-      (!query || row.user.fullName.toLocaleLowerCase('ru-RU').includes(query)),
-    );
-  }, [data, employeeFilterQuery, visibleEmployeeIds]);
+  const employees = useMemo(() => (data?.rows ?? []).map((row) => row.user), [data]);
+  const filteredRows = useMemo(
+    () => (data?.rows ?? []).filter((row) => !visibleEmployeeIds || visibleEmployeeIds.has(row.user.id)),
+    [data, visibleEmployeeIds],
+  );
   const clearMenu = useCallback(() => setMenu(null), []);
 
   const save = useAction(async () => {
@@ -224,42 +220,14 @@ export function AnnualSchedulePage() {
         <TextField label="Год" type="number" value={year} onChange={(event) => { setYear(Number(event.target.value)); setDrafts(new Map()); clearMenu(); }} />
       </div>
       <div className="row wrap mb schedule-employee-filter">
-        <span className="chip">{visibleEmployeeIds === null ? 'Показаны все сотрудники' : `Выбрано сотрудников: ${visibleEmployeeIds.size}`}</span>
-        <button type="button" className="btn btn-outline" disabled={!data?.rows.length} onClick={() => {
-          setFilterDraftIds(new Set(visibleEmployeeIds ?? []));
-          setEmployeeFilterQuery('');
-          setFilterDialogOpen(true);
-        }}>Фильтр сотрудников</button>
-        {visibleEmployeeIds !== null && <button type="button" className="btn btn-outline" onClick={() => setVisibleEmployeeIds(null)}>Показать всех</button>}
+        <EmployeeFilter employees={employees} value={visibleEmployeeIds} onApply={(ids) => {
+          setVisibleEmployeeIds(ids);
+          setSelectedEmployee(null);
+          clearMenu();
+        }} />
       </div>
       {!!save.error && <Alert>{String(save.error)}</Alert>}
     </ScheduleControlPanel>
-    <Dialog
-      open={filterDialogOpen}
-      title="Выбор сотрудников для таблицы"
-      wide
-      onClose={() => setFilterDialogOpen(false)}
-      actions={<>
-        <button type="button" className="btn btn-outline" onClick={() => { setVisibleEmployeeIds(null); setFilterDialogOpen(false); }}>Показать всех</button>
-        <button type="button" className="btn btn-outline" onClick={() => setFilterDraftIds(new Set())}>Снять все отметки</button>
-        <button type="button" className="btn" onClick={() => setFilterDialogOpen(false)}>Отмена</button>
-        <button type="button" className="btn btn-primary" onClick={() => { setVisibleEmployeeIds(new Set(filterDraftIds)); setFilterDialogOpen(false); }}>Применить</button>
-      </>}
-    >
-      <SearchInput value={employeeFilterQuery} onChange={setEmployeeFilterQuery} placeholder="Найти сотрудника по имени" />
-      <div className="schedule-employee-filter-list" role="group" aria-label="Сотрудники">
-        {(data?.rows ?? []).filter((row) => !employeeFilterQuery.trim() || row.user.fullName.toLocaleLowerCase('ru-RU').includes(employeeFilterQuery.trim().toLocaleLowerCase('ru-RU'))).map((row) => (
-          <Checkbox key={row.user.id} label={row.user.fullName} checked={filterDraftIds.has(row.user.id)} onChange={(checked) => {
-            setFilterDraftIds((current) => {
-              const next = new Set(current);
-              if (checked) next.add(row.user.id);
-              else next.delete(row.user.id);
-              return next;
-            });
-          }} />
-        ))}
-      </div>
-    </Dialog>
     {error && <Alert>{error}</Alert>}
     <div className="annual-schedule-scroll-host">
       <div ref={scrollBar} className="annual-schedule-scrollbar" role="scrollbar" aria-label="Горизонтальная прокрутка общего графика" aria-controls="annual-schedule-table" tabIndex={0}><div ref={scrollTrack} className="annual-schedule-scrollbar-track" /></div>

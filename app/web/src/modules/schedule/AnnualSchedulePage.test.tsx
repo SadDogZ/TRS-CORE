@@ -63,24 +63,24 @@ describe('AnnualSchedulePage interaction', () => {
     expect(screen.queryByRole('status', { name: 'Загрузка графика' })).toBeNull();
   });
 
-  it('opens employee filter dialog, applies selected employees, and restores all rows', async () => {
+  it('filters rows only after the apply button', async () => {
     setup();
     render(<AnnualSchedulePage />);
+    await screen.findByRole('button', { name: 'Employee' });
 
-    expect(await screen.findByRole('button', { name: 'Employee' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Other employee' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Фильтр сотрудников' }));
-    const filterDialog = screen.getByRole('dialog', { name: 'Выбор сотрудников для таблицы' });
-    fireEvent.click(within(filterDialog).getByLabelText('Other employee'));
-    fireEvent.click(within(filterDialog).getByRole('button', { name: 'Применить' }));
-    expect(screen.queryByRole('button', { name: 'Employee' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Other employee' })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Фильтр сотрудников' }));
-    const allDialog = screen.getByRole('dialog', { name: 'Выбор сотрудников для таблицы' });
-    fireEvent.click(within(allDialog).getByRole('button', { name: 'Показать всех' }));
+    fireEvent.click(screen.getByRole('button', { name: /Сотрудники: все/ }));
+    const panel = screen.getByRole('group', { name: 'Фильтр сотрудников' });
+    fireEvent.change(within(panel).getByPlaceholderText('Фамилия или имя'), { target: { value: 'other' } });
     expect(screen.getByRole('button', { name: 'Employee' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Other employee' })).toBeTruthy();
+    fireEvent.click(within(panel).getByLabelText('Other employee'));
+    expect(screen.getByRole('button', { name: 'Employee' })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: /Применить/ }));
+    expect(screen.queryByRole('button', { name: 'Employee' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Сотрудники: 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Применить' }));
+    expect(screen.getByRole('button', { name: 'Employee' })).toBeTruthy();
   });
 
   it('selects one employee, previews a turquoise range locally, and saves one interval', async () => {
