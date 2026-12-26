@@ -179,7 +179,7 @@ export const radarCardListQuerySchema = object({
   pageSize: pageSize(30, 100),
 });
 
-export const WORK_DAY_STATUSES = ['WORK', 'FREE_SHIFT', 'TRAVEL', 'SICK_LEAVE', 'VACATION', 'TRAINING','EMPTY'] as const;
+export const WORK_DAY_STATUSES = ['WORK', 'FREE_SHIFT', 'TRAVEL', 'SICK_LEAVE', 'VACATION', 'TRAINING'] as const;
 export type WorkDayStatus = (typeof WORK_DAY_STATUSES)[number];
 export const workScheduleUpdateSchema = object({ date: isoDate, status: oneOf(WORK_DAY_STATUSES) });
 export type WorkScheduleUpdateRequest = Infer<typeof workScheduleUpdateSchema>;

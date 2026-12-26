@@ -192,6 +192,7 @@ export function WorkSchedulePage() {
                 setYear(tabYear);
                 clearSelection();
                 setDraft(null);
+                setDeleted(new Set());
               }}
             >
               {index > 1 ? `${tabYear} Архив` : tabYear}
@@ -207,6 +208,7 @@ export function WorkSchedulePage() {
                 setSelectedUser(event.target.value);
                 clearSelection();
                 setDraft(null);
+                setDeleted(new Set());
               }}
             >
               <option value="">Выберите сотрудника</option>
@@ -233,7 +235,7 @@ export function WorkSchedulePage() {
             <button type="button" className="btn btn-primary" disabled={save.pending} onClick={() => save.run()}>
               Сохранить изменения
             </button>
-            <button type="button" className="btn" onClick={() => setDraft(null)}>
+            <button type="button" className="btn" onClick={() => { setDraft(null); setDeleted(new Set()); }}>
               Отменить
             </button>
             {save.pending && <span className="muted">Сохранение…</span>}
@@ -254,7 +256,7 @@ export function WorkSchedulePage() {
         )
       )}
       {menu && canEdit && (
-        <ScheduleStatusMenu x={menu.x} y={menu.y} onSelect={requestStatus} onClose={() => setMenu(null)} />
+        <ScheduleStatusMenu x={menu.x} y={menu.y} count={selected.length} onSelect={requestStatus} onClear={clearSelected} onClose={() => setMenu(null)} />
       )}
       <ConfirmDialog
         open={pendingStatus !== null}

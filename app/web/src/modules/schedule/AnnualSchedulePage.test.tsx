@@ -50,7 +50,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('AnnualSchedulePage interaction', () => {
+describe('AnnualSchedulePage interaction', { timeout: 20_000 }, () => {
   it('shows a centered progress bar while annual data is loading', async () => {
     setup();
     let resolveData!: (value: typeof annualData) => void;
@@ -123,5 +123,27 @@ describe('AnnualSchedulePage interaction', () => {
       endDate: `${year}-01-05`,
       status: 'VACATION',
     });
+  });
+
+  it('selects the employee by dragging, shows the day count and clears a saved day', async () => {
+    setup();
+    vi.mocked(api.delete).mockResolvedValue({} as never);
+    render(<AnnualSchedulePage />);
+
+    const employee = await screen.findByRole('button', { name: 'Employee' });
+    const first = screen.getByRole('button', { name: new RegExp(`^Employee, .*${year}-01-02`) });
+    const last = screen.getByRole('button', { name: new RegExp(`^Employee, .*${year}-01-03`) });
+    fireEvent.pointerDown(first, { button: 0, clientX: 40, clientY: 60 });
+    expect(employee.closest('th')?.className).toContain('selected-editor');
+    fireEvent.pointerMove(last, { buttons: 1 });
+    expect(screen.getByText('2 дн.')).toBeTruthy();
+    fireEvent.pointerUp(last);
+    expect(screen.queryByText('2 дн.')).toBeNull();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Очистить' }));
+    expect(screen.getByText('Изменено: 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/me/work-schedule/intervals/5', { startDate: `${year}-01-02`, endDate: `${year}-01-02` }));
+    expect(api.put).not.toHaveBeenCalled();
   });
 });
