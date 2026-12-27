@@ -1,7 +1,7 @@
 import * as service from './contract.service'
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../core/auth';
-import { idParam } from '../../../core/validate';
+import { currentUser } from '../../../core/auth.js';
+import { idParam } from '../../../core/validate.js';
 
 export async function listContracts(req: Request, res: Response) {
   const includeArchived = req.query.includeArchived === 'true' || req.query.includeArchived === '1';

@@ -3,7 +3,7 @@ import {
     int,
     text,
     type Infer } from "@app/shared";
-import { dateValue } from "../../shared/constants";
+import { dateValue } from "../../shared/constants.js";
 
 
 export type AddendumInput = Infer<typeof addendumSchema>;

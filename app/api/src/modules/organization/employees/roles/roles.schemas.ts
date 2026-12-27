@@ -3,7 +3,7 @@ import {
   object,
   type Infer,
 } from '@app/shared';
-import { ORG_ROLE_CODES } from '../../shared/constants';
+import { ORG_ROLE_CODES } from '../../shared/constants.js';
 
 
 

@@ -1,10 +1,10 @@
 import type { User } from "@prisma/client";
-import { prisma } from "../../../core/db";
-import { isAdministrator, roleCodes } from "../shared/access/roles";
-import { actorBase } from "../shared/access/base-access";
-import { forbidden,notFound,conflict } from "../../../core/errors";
+import { prisma } from "../../../core/db.js";
+import { isAdministrator, roleCodes } from "../shared/access/roles.js";
+import { actorBase } from "../shared/access/base-access.js";
+import { forbidden,notFound,conflict } from "../../../core/errors.js";
 import type { BaseInput, BaseUpdateInput } from "./base.schemas";
-import { audit,diffOf } from "../../../core/audit";
+import { audit,diffOf } from "../../../core/audit.js";
 
 /**
  * Возвращает список БПО в пределах прав пользователя: администратору — все, менеджеру — свою базу.

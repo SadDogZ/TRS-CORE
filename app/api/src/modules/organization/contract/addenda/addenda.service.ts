@@ -1,9 +1,9 @@
 import { Prisma, type User } from "@prisma/client";
-import { badRequest, notFound } from "../../../../core/errors";
-import { dateOnly } from "../../shared/utils/date-utils";
-import { audit } from "../../../../core/audit";
-import { prisma } from "../../../../core/db";
-import { assertBaseAccess } from "../../shared/access/base-access";
+import { badRequest, notFound } from "../../../../core/errors.js";
+import { dateOnly } from "../../shared/utils/date-utils.js";
+import { audit } from "../../../../core/audit.js";
+import { prisma } from "../../../../core/db.js";
+import { assertBaseAccess } from "../../shared/access/base-access.js";
 import type { AddendumInput } from "./addenda.schemas";
 
 /**

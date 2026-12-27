@@ -21,7 +21,6 @@ import { customerSiteWorkSchema } from './customers/site-works/customerSiteWork.
 import { contractPermissionSchema } from './contract/permissions/contract-permissions.schemas.js';
 import { workAuthorizationSchema, workExecutionSchema } from './work-execution/authorization.schemas.js';
 
-// import * as controller from './organization.controller.js';
 import * as employeesController from './employees/employees.routes.js'
 import * as assignmentsController from './employees/assignments/assignments.routes.js'
 

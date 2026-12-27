@@ -6,7 +6,7 @@ import {
     int,
     bool,
     type Infer } from "@app/shared";
-import {code} from '../shared/constants'
+import {code} from '../shared/constants.js'
 
 export type StatusCatalogInput = Infer<typeof statusCatalogSchema>;
 export type StatusCatalogUpdateInput = Infer<typeof statusCatalogUpdateSchema>;

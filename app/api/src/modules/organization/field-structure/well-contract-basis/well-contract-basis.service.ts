@@ -1,11 +1,11 @@
 import { Prisma, type User } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import { prisma, type Tx } from "../../../../core/db";
+import { prisma, type Tx } from "../../../../core/db.js";
 import type { BulkWellContractBasisInput, WellContractBasisInput } from "./well-contract-basis.schemas";
-import { assertBaseAccess } from "../../shared/access/base-access";
-import { badRequest, conflict, notFound } from "../../../../core/errors";
-import { dateOnly } from "../../shared/utils/date-utils";
-import { audit } from "../../../../core/audit";
+import { assertBaseAccess } from "../../shared/access/base-access.js";
+import { badRequest, conflict, notFound } from "../../../../core/errors.js";
+import { dateOnly } from "../../shared/utils/date-utils.js";
+import { audit } from "../../../../core/audit.js";
 
 /**
  * Назначает скважине договорное основание на указанный период внутри транзакции. Проверяет доступ, пересечения периодов и соответствие договора/допсоглашения месторождению.

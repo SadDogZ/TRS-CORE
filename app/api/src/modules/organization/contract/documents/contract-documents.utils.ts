@@ -1,10 +1,10 @@
 import { Prisma, type User } from "@prisma/client";
-import type { ContractDocumentMime } from "../../shared/types";
-import { badRequest,notFound } from "../../../../core/errors";
+import type { ContractDocumentMime } from "../../shared/types.js";
+import { badRequest,notFound } from "../../../../core/errors.js";
 import { randomUUID } from "crypto";
 import { PHOTO_MAX_BYTES } from "@app/shared";
-import { prisma } from "../../../../core/db";
-import { audit } from "../../../../core/audit";
+import { prisma } from "../../../../core/db.js";
+import { audit } from "../../../../core/audit.js";
 import { CONTRACT_DOCUMENT_EXTENSIONS, contractDocumentPath } from "../../shared/constants.js";
 import { assertBaseAccess } from "../../shared/access/base-access.js";
 import { mkdir, rm, writeFile  } from "fs/promises";

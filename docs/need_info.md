@@ -1,5 +1,6 @@
 вход на сервак
 ssh f0658645@141.8.193.176
+cd ~/domains/wfrd-trs-core.ru/
 
 количество файлов в проекте
 find ~/domains/wfrd-trs-core.ru -type f | wc -l 

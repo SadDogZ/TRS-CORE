@@ -1,8 +1,8 @@
 import { Prisma, type User } from "@prisma/client";
-import { EXCLUSIVE_ORG_ROLES } from "../../shared/constants";
-import { prisma } from "../../../../core/db";
-import { notFound,badRequest,conflict} from "../../../../core/errors";
-import { audit } from "../../../../core/audit";
+import { EXCLUSIVE_ORG_ROLES } from "../../shared/constants.js";
+import { prisma } from "../../../../core/db.js";
+import { notFound,badRequest,conflict} from "../../../../core/errors.js";
+import { audit } from "../../../../core/audit.js";
 import type { SYSTEM_ROLE_CODES } from "@app/shared";
 import { randomUUID } from "crypto";
 import type { AccountRolesInput } from "./roles.schemas";

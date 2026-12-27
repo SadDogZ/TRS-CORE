@@ -1,7 +1,7 @@
 import * as service from './objects.service'
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../../core/auth';
-import { idParam } from '../../../../core/validate';
+import { currentUser } from '../../../../core/auth.js';
+import { idParam } from '../../../../core/validate.js';
 
 export async function createCustomerObject(req: Request, res: Response) {
   res.status(201).json(await service.createCustomerObject(currentUser(req), idParam(req, 'customerId'), req.body));

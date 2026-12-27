@@ -1,12 +1,12 @@
 import { Prisma, type User } from "@prisma/client";
-import { SYSTEM_ROLE_CODES,SYSTEM_ROLE_DIRECTORY, } from "../../../../../../shared/core/roles";
-import { prisma } from "../../../core/db";
-import { roleCodes,isAdministrator } from "../shared/access/roles";
-import { ASSIGNMENT_STATUSES, INITIAL_BASES, INITIAL_POSITIONS, INITIAL_WORK_TYPES, WORKFLOW_STATUSES } from "../shared/constants";
-import { conflict, forbidden,notFound } from "../../../core/errors";
-import { diffOf,audit } from "../../../core/audit";
+import { SYSTEM_ROLE_CODES,SYSTEM_ROLE_DIRECTORY, } from "../../../../../../shared/core/roles.js";
+import { prisma } from "../../../core/db.js";
+import { roleCodes,isAdministrator } from "../shared/access/roles.js";
+import { ASSIGNMENT_STATUSES, INITIAL_BASES, INITIAL_POSITIONS, INITIAL_WORK_TYPES, WORKFLOW_STATUSES } from "../shared/constants.js";
+import { conflict, forbidden,notFound } from "../../../core/errors.js";
+import { diffOf,audit } from "../../../core/audit.js";
 import type { StatusCatalogInput, StatusCatalogUpdateInput, WorkTypeInput, WorkTypeUpdateInput } from './catalog.schemas';
-import type { StatusCategory } from '../shared/types';
+import type { StatusCategory } from '../shared/types.js';
 
 
 /**

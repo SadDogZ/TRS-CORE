@@ -1,7 +1,7 @@
 import { fileURLToPath } from "url";
 import type { CustomerRepresentativeInput } from "../customers/objects/object.schemas";
-import type { ContractDocumentMime } from "./types";
-import { config } from "../../../core/config";
+import type { ContractDocumentMime } from "./types.js";
+import { config } from "../../../core/config.js";
 import { isIsoDate, matches, text } from "@app/shared";
 
 export const EXPECTED_SUPERVISOR: Record<string, string> = {

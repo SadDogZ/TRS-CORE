@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
-import { prisma } from "../../../../core/db";
-import { forbidden, notFound } from "../../../../core/errors";
+import { prisma } from "../../../../core/db.js";
+import { forbidden, notFound } from "../../../../core/errors.js";
 import { canViewEmployee } from "../employees.access";
 
 /**

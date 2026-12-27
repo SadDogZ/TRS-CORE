@@ -1,9 +1,9 @@
 import { Prisma,type User } from '@prisma/client';
 import type { ContractPermissionInput } from './contract-permissions.schemas';
-import { prisma } from '../../../../core/db';
-import { assertBaseAccess } from '../../shared/access/base-access';
-import { badRequest, notFound } from '../../../../core/errors';
-import { audit } from '../../../../core/audit';
+import { prisma } from '../../../../core/db.js';
+import { assertBaseAccess } from '../../shared/access/base-access.js';
+import { badRequest, notFound } from '../../../../core/errors.js';
+import { audit } from '../../../../core/audit.js';
 
 
 /**

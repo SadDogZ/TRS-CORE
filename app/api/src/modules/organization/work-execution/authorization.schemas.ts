@@ -13,7 +13,7 @@ import {
   text,
   type Infer,
 } from '@app/shared';
-import { dateValue } from '../shared/constants';
+import { dateValue } from '../shared/constants.js';
 
 export const workAuthorizationSchema = object({
   wellId: int({ min: 1 }),

@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../core/auth';
-import { idParam } from '../../../core/validate';
+import { currentUser } from '../../../core/auth.js';
+import { idParam } from '../../../core/validate.js';
 import * as service from './catalog.service'
-import { categories } from '../shared/constants';
-import { badRequest } from '../../../core/errors';
+import { categories } from '../shared/constants.js';
+import { badRequest } from '../../../core/errors.js';
 
 
 function categoryParam(req: Request) {

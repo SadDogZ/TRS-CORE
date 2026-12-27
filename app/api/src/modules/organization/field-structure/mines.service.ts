@@ -1,14 +1,14 @@
 
 import { Prisma, type User } from "@prisma/client";
-import { prisma } from "../../../core/db";
-import { forbidden,notFound,conflict,badRequest } from "../../../core/errors";
-import { actorBase, assertBaseAccess } from "../shared/access/base-access";
-import { hasSystemRole, isAdministrator, roleCodes } from "../shared/access/roles";
+import { prisma } from "../../../core/db.js";
+import { forbidden,notFound,conflict,badRequest } from "../../../core/errors.js";
+import { actorBase, assertBaseAccess } from "../shared/access/base-access.js";
+import { hasSystemRole, isAdministrator, roleCodes } from "../shared/access/roles.js";
 import { currentAssignment } from "../employees/assignments/assignments.service";
-import { audit,diffOf } from "../../../core/audit";
+import { audit,diffOf } from "../../../core/audit.js";
 import type { MineInput,WellInput,PadUpdateInput, PadInput,MineCoordinatorInput } from "./mine.schemas";
 import { randomUUID } from "node:crypto";
-import { dateOnly, previousDay, today } from "../shared/utils/date-utils";
+import { dateOnly, previousDay, today } from "../shared/utils/date-utils.js";
 import { notifyUsers } from "../shared/notifications/notifications.service";
 
 /**

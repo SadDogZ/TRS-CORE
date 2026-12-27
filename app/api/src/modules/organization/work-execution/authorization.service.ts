@@ -1,11 +1,11 @@
 import { Prisma, type User } from "@prisma/client";
-import type { Database } from "../shared/types";
-import { dateOnly } from "../shared/utils/date-utils";
-import { isAdministrator, roleCodes } from "../shared/access/roles";
+import type { Database } from "../shared/types.js";
+import { dateOnly } from "../shared/utils/date-utils.js";
+import { isAdministrator, roleCodes } from "../shared/access/roles.js";
 import { currentAssignment } from "../employees/assignments/assignments.service";
-import { badRequest, conflict, forbidden, notFound } from "../../../core/errors";
-import { prisma } from "../../../core/db";
-import { audit } from "../../../core/audit";
+import { badRequest, conflict, forbidden, notFound } from "../../../core/errors.js";
+import { prisma } from "../../../core/db.js";
+import { audit } from "../../../core/audit.js";
 import type { WorkAuthorizationInput, WorkExecutionInput } from "./authorization.schemas";
 
 /**

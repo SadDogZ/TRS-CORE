@@ -1,10 +1,10 @@
-import { prisma } from "../../../core/db";
-import { isAdministrator, roleCodes } from "../shared/access/roles";
+import { prisma } from "../../../core/db.js";
+import { isAdministrator, roleCodes } from "../shared/access/roles.js";
 import { Prisma, type User } from "@prisma/client";
-import { actorBase, assertBaseAccess } from "../shared/access/base-access";
-import { notFound, conflict, badRequest } from "../../../core/errors";
-import { audit, diffOf } from "../../../core/audit";
-import { dateOnly } from "../shared/utils/date-utils";
+import { actorBase, assertBaseAccess } from "../shared/access/base-access.js";
+import { notFound, conflict, badRequest } from "../../../core/errors.js";
+import { audit, diffOf } from "../../../core/audit.js";
+import { dateOnly } from "../shared/utils/date-utils.js";
 import type { ContractInput, ContractUpdateInput } from "./contract.schemas";
 
 

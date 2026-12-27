@@ -1,10 +1,10 @@
 import { Prisma, type User } from "@prisma/client";
-import { actorBase } from "../shared/access/base-access";
-import type { Database } from "../shared/types";
-import { isAdministrator, roleCodes } from "../shared/access/roles";
-import { prisma } from "../../../core/db";
-import { forbidden, notFound } from "../../../core/errors";
-import { audit, diffOf } from "../../../core/audit";
+import { actorBase } from "../shared/access/base-access.js";
+import type { Database } from "../shared/types.js";
+import { isAdministrator, roleCodes } from "../shared/access/roles.js";
+import { prisma } from "../../../core/db.js";
+import { forbidden, notFound } from "../../../core/errors.js";
+import { audit, diffOf } from "../../../core/audit.js";
 import type { CustomerUpdateInput } from "./objects/object.schemas";
 import type { CustomerInput } from "./customers.schemas";
 

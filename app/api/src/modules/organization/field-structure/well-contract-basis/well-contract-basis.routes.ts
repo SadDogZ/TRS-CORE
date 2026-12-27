@@ -1,7 +1,7 @@
 import * as service from './well-contract-basis.service'
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../../core/auth';
-import { idParam } from '../../../../core/validate';
+import { currentUser } from '../../../../core/auth.js';
+import { idParam } from '../../../../core/validate.js';
 
 
 export async function assignWellBasis(req: Request, res: Response) {

@@ -1,8 +1,8 @@
 import * as service from './contract-documents.utils'
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../../core/auth';
-import { idParam } from '../../../../core/validate';
-import { badRequest } from '../../../../core/errors';
+import { currentUser } from '../../../../core/auth.js';
+import { idParam } from '../../../../core/validate.js';
+import { badRequest } from '../../../../core/errors.js';
 
 export async function listContractDocuments(req: Request, res: Response) {
   res.json(await service.listContractDocuments(currentUser(req), idParam(req, 'contractId')));

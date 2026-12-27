@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import { currentUser } from '../../../core/auth';
-import { idParam } from '../../../core/validate';
+import { currentUser } from '../../../core/auth.js';
+import { idParam } from '../../../core/validate.js';
 import * as service from './base.service'
 
 export async function listBases(req: Request, res: Response) {

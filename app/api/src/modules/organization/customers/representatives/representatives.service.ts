@@ -1,10 +1,10 @@
 import { Prisma, type User } from "@prisma/client";
-import { isAdministrator, roleCodes } from "../../shared/access/roles";
-import { prisma } from "../../../../core/db";
-import { representativeDedupKey } from "../../shared/constants";
-import { conflict, forbidden, notFound } from "../../../../core/errors";
-import { audit, diffOf } from "../../../../core/audit";
-import { actorBase } from "../../shared/access/base-access";
+import { isAdministrator, roleCodes } from "../../shared/access/roles.js";
+import { prisma } from "../../../../core/db.js";
+import { representativeDedupKey } from "../../shared/constants.js";
+import { conflict, forbidden, notFound } from "../../../../core/errors.js";
+import { audit, diffOf } from "../../../../core/audit.js";
+import { actorBase } from "../../shared/access/base-access.js";
 import type { CustomerRepresentativeInput } from "../objects/object.schemas";
 
 /**
