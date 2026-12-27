@@ -64,6 +64,7 @@ export const createUserSchema = object({
 export type CreateUserRequest = Infer<typeof createUserSchema>;
 
 export const updateUserSchema = object({
+  login: optional(loginField),
   fullName: optional(text({ max: 200, message: 'Укажите ФИО' })),
   isActive: optional(bool()),
   positionId: optional(int({ min: 1 })),

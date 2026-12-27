@@ -179,6 +179,7 @@ export async function getByEmployeeId(actor: User, employeeId: number) {
 /** Редактирование карточки сотрудника в рамках зоны ответственности менеджера/координатора. */
 export async function updateByEmployeeId(actor: User, employeeId: number, input: UpdateUserRequest) {
   const employee = await assertCanEditEmployee(actor, employeeId);
+  if (input.login !== undefined) throw forbidden();
   await assertScopedAccountFieldsEditable(actor, input);
   return update(actor, employee.userId, input);
 }
@@ -198,7 +199,7 @@ export async function createPersonnelScoped(actor: User, input: PersonnelCreateI
 
 async function createUser(actor: User, input: CreateUserRequest, assignment?: AssignmentInput) {
   if (await prisma.user.findUnique({ where: { login: input.login } })) {
-    throw conflict('Пользователь с таким логином уже существует');
+    throw conflict('Login already exists');
   }
   await assertPosition(input.positionId);
   const passwordHash = await hashPassword(input.password);
@@ -253,9 +254,14 @@ export async function update(actor: User, id: number, input: UpdateUserRequest) 
   if (actor.id === id && !actorIsAdmin && (input.positionId !== undefined || input.isActive !== undefined)) throw forbidden();
   if (actor.id === id && input.isActive === false) throw badRequest('Нельзя заблокировать самого себя');
   if ((await hasAdminGrant(id)) && input.isActive === false) await assertNotLastAdmin(id);
+  if (input.login && input.login !== existing.login) {
+    const duplicate = await prisma.user.findUnique({ where: { login: input.login }, select: { id: true } });
+    if (duplicate && duplicate.id !== id) throw conflict('Login already exists');
+  }
   await assertPosition(input.positionId);
   const data: Prisma.UserUncheckedUpdateInput = {};
   for (const field of PROFILE_FIELDS) if (input[field] !== undefined) (data as Record<string, unknown>)[field] = input[field];
+  if (input.login !== undefined) data.login = input.login;
   if (input.isActive !== undefined && input.isActive !== existing.isActive) data.tokenVersion = { increment: 1 };
   await prisma.$transaction(async (tx) => {
     const updated = await tx.user.update({ where: { id }, data, include: withPosition });

@@ -12,7 +12,7 @@ type Track = 'TRS' | 'R_AND_M' | 'UNASSIGNED';
 interface Base { id: number; name: string; code: string | null }
 interface Assignment { baseId: number | null; supervisorEmployeeId: number | null; managerId: number | null; startsAt: string; track: Track; positionId: number | null; position: { name: string } | null; manager: { user: { fullName: string } } | null }
 interface Employee { id: number; user: { id: number; fullName: string; login: string; phone: string | null; email: string | null; systemRoles: { systemRole: { code: string } }[] }; assignments: Assignment[] }
-interface PersonnelAssignment { baseId: number | null; supervisorEmployeeId: number | null; managerId: number | null; startsAt: string; track: Track }
+interface PersonnelAssignment { baseId: number | null; supervisorEmployeeId: number | null; managerId: number | null; positionId: number | null; startsAt: string; track: Track }
 
 export function PersonnelPage() {
   const user = useCurrentUser();
@@ -46,6 +46,7 @@ export function PersonnelPage() {
         baseId: assignment.baseId,
         supervisorEmployeeId: assignment.supervisorEmployeeId,
         managerId: assignment.managerId,
+        positionId: assignment.positionId,
         startsAt: assignment.startsAt,
         track: assignment.track,
       } : undefined);
